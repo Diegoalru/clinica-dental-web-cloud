@@ -74,6 +74,12 @@ Datos ficticios de demostración. Las cuentas existen en la base de datos en la 
 
 **Prueba sugerida:** iniciar sesión como Sofía Castro (paciente), reservar una cita y verla en su lista de citas.
 
+**Ficha de pacientes:** iniciar sesión como recepcionista, abrir **Pacientes** y
+registrar una ficha con identificación nueva. Buscarla por identificación,
+editar el teléfono y volver a abrirla para comprobar el cambio. El indicador
+**Sin cuenta** debe permanecer así: este formulario no crea acceso al portal.
+El API y la base de datos deben estar disponibles para esta prueba.
+
 ## Problemas comunes
 
 | Síntoma | Causa y solución |
