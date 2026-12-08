@@ -12,6 +12,7 @@ import Table, { Td, Th } from '@/components/ui/Table'
 import { maskEmail } from '@/utils/privacy'
 import { patientsService } from '../services/patientsService'
 import PatientFormModal from '../components/PatientFormModal'
+import PatientInvitationModal from '../components/PatientInvitationModal'
 
 /** Consulta real de pacientes activos para recepción. */
 function PatientsPage() {
@@ -24,6 +25,7 @@ function PatientsPage() {
   const [editingPatient, setEditingPatient] = useState(null)
   const [loadingPatientId, setLoadingPatientId] = useState(null)
   const [saveMessage, setSaveMessage] = useState(null)
+  const [invitedPatient, setInvitedPatient] = useState(null)
 
   const openCreate = () => {
     setEditingPatient(null)
@@ -116,7 +118,9 @@ function PatientsPage() {
                     <Td>{patient.userId ? <StatusBadge tone="sky">Con cuenta</StatusBadge> :
                       <StatusBadge tone="slate" dot={false}>Sin cuenta</StatusBadge>}</Td>
                     <Td><Button variant="ghost" size="sm" icon="edit" loading={loadingPatientId === patient.id}
-                      disabled={loadingPatientId !== null} onClick={() => openEdit(patient.id)}>Editar</Button></Td>
+                      disabled={loadingPatientId !== null} onClick={() => openEdit(patient.id)}>Editar</Button>
+                      {!patient.userId && <Button variant="link" onClick={() => setInvitedPatient(patient)}>
+                        Invitar al portal</Button>}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -127,6 +131,8 @@ function PatientsPage() {
       <p className="mt-3 text-xs text-slate-500">Se muestran hasta 20 pacientes. Use la búsqueda para encontrar otros registros.</p>
       {modalOpen && <PatientFormModal key={editingPatient?.id ?? 'new'} open
         initialValues={editingPatient} onSaved={onSaved} onClose={() => setModalOpen(false)} />}
+      {invitedPatient && <PatientInvitationModal patient={invitedPatient}
+        onClose={() => setInvitedPatient(null)} />}
     </PageContainer>
   )
 }

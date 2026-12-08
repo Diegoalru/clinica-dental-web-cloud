@@ -28,4 +28,9 @@ export const patientsService = {
   update(id, form) {
     return patientsApi.put(`/${id}`, form)
   },
+
+  /** POST /patients/:id/invitation: el token solo aparece en esta respuesta. */
+  invite(id) {
+    return patientsApi.post(`/${id}/invitation`)
+  },
 }
