@@ -1,0 +1,62 @@
+# Despliegue del frontend: en cada push a main compila la SPA con la URL del API de producción y la publica en
+# Azure Static Web Apps. Se salta hasta que exista la variable API_BASE_URL del repositorio; los pasos para crear
+# los recursos están en infra/azure/README.md del repositorio del API.
+name: Despliegue
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nunca dos despliegues a la vez; el siguiente espera a que termine el anterior
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Desplegar en Azure Static Web Apps
+    if: vars.API_BASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      # Vite incrusta las variables API_* al compilar: aquí se fija la URL del API publicado
+      - name: Build
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          API_TIMEOUT: ${{ vars.API_TIMEOUT || '15000' }}
+        run: npm run build
+
+      - name: Verificar el token de Static Web Apps
+        env:
+          TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Falta el secreto AZURE_STATIC_WEB_APPS_API_TOKEN (ver infra/azure/README.md del API)"
+            exit 1
+          fi
+
+      # Sube la carpeta dist ya compilada; staticwebapp.config.json (de public/) va dentro
+      - name: Publicar en Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: dist
+          skip_app_build: true
+          skip_api_build: true
