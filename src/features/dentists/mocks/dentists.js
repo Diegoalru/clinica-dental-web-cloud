@@ -1,4 +1,5 @@
-// DATOS DE EJEMPLO: sustituir por dentistsService.list() / get() cuando exista el endpoint.
+// DATOS DE EJEMPLO. La administración de odontólogos ya usa el API (dentistsService); estos datos quedan solo para
+// «Mi horario» (MySchedulePage) y features/appointments/mocks/appointments.js. Borrar este archivo cuando se conecten.
 // Imita dentists + users (nombre y contacto) + dentist_services + dentist_schedules + dentist_blocks.
 import { ENTITY_STATUS } from '@/constants/appointmentStatus'
 

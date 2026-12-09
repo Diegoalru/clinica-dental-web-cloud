@@ -1,89 +1,128 @@
 import { useState } from 'react'
-import { ENTITY_STATUS } from '@/constants/appointmentStatus'
+import { ApiError } from '@/api'
+import { dentistsService } from '../services/dentistsService'
+import {
+  changedSections,
+  SECTION,
+  SECTION_LABELS,
+  suggestPeriod,
+  toDraft,
+  toProfileBody,
+  toScheduleItems,
+} from '../utils/dentistMapper'
+import { validateProfile, validateSchedules } from '../validation/dentistRules'
 
-let nextTempId = -1
+const NO_ERRORS = { [SECTION.PROFILE]: {}, [SECTION.SCHEDULES]: {} }
 
-const snapshot = (dentist) => ({
-  specialtyId: dentist.specialtyId,
-  licenseNumber: dentist.licenseNumber,
-  status: dentist.status,
-  serviceIds: [...dentist.serviceIds],
-  schedules: dentist.schedules.map((item) => ({ ...item })),
-  blocks: dentist.blocks.map((item) => ({ ...item })),
-})
+const VALIDATE = {
+  [SECTION.PROFILE]: validateProfile,
+  [SECTION.SCHEDULES]: validateSchedules,
+}
+
+const SEND = {
+  [SECTION.PROFILE]: (id, draft) => dentistsService.update(id, toProfileBody(draft)),
+  [SECTION.SERVICES]: (id, draft) => dentistsService.setServices(id, draft),
+  [SECTION.SCHEDULES]: (id, draft) => dentistsService.setSchedules(id, toScheduleItems(draft)),
+}
+
+const without = (object, key) => Object.fromEntries(Object.entries(object).filter(([name]) => name !== String(key)))
 
 /**
- * Edición local del perfil de un odontólogo (administración): especialidad, licencia, servicios habilitados,
- * horario semanal y bloqueos. Todo queda en memoria hasta "Guardar".
+ * Borrador del perfil, los servicios y el horario de un odontólogo. `dentist` es lo guardado; las secciones que
+ * difieren son `changed` y solo esas se envían al guardar, cada una a su endpoint.
  *
- * TODO(api): save → dentistsService.update/setServices/setSchedules; addBlock → dentistsService.addBlock
- * (409 si choca con citas: mostrar la lista a reprogramar antes de guardar); removeBlock → dentistsService.removeBlock.
+ * Si una falla, las anteriores ya quedaron guardadas, las demás siguen en el borrador y `saveError` dice cuál fue.
+ * `onUpdated(ficha)` recibe la respuesta de cada sección; `onSaved()` avisa cuando se guardaron todas.
+ * `save` devuelve la sección con problemas, o null si todo salió bien.
+ *
+ * Los bloqueos y el estado no pasan por aquí: se aplican al momento (useDentistBlocks y useDentistStatus).
  */
-export function useDentistEditor(dentist) {
-  const [draft, setDraft] = useState(() => snapshot(dentist))
-  const [dirty, setDirty] = useState(false)
+export function useDentistEditor({ dentist, onUpdated, onSaved }) {
+  const [draft, setDraft] = useState(() => toDraft(dentist))
+  const [errors, setErrors] = useState(NO_ERRORS)
+  const [saveError, setSaveError] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
 
-  const change = (updater) => {
-    setDraft((current) => updater(current))
-    setDirty(true)
+  const changed = changedSections(draft, dentist)
+
+  const setSection = (section, updater) =>
+    setDraft((current) => ({ ...current, [section]: updater(current[section]) }))
+  const clearError = (section, key) =>
+    setErrors((current) => ({ ...current, [section]: without(current[section], key) }))
+
+  const save = async () => {
+    setSaveError(null)
+    const found = { ...NO_ERRORS }
+    for (const section of changed) {
+      if (VALIDATE[section]) found[section] = VALIDATE[section](draft[section])
+    }
+    setErrors(found)
+    const invalid = changed.find((section) => Object.keys(found[section] ?? {}).length > 0)
+    if (invalid) return invalid
+
+    setIsSaving(true)
+    try {
+      for (const section of changed) {
+        try {
+          const updated = await SEND[section](dentist.id, draft[section])
+          onUpdated?.(updated)
+          // Lo que quedó guardado (por ejemplo, el colegiado sin espacios)
+          setDraft((current) => ({ ...current, [section]: toDraft(updated)[section] }))
+        } catch (failure) {
+          const message = failure instanceof ApiError ? failure.message : 'Ocurrió un error inesperado. Intente de nuevo.'
+          setSaveError(`No se pudo guardar ${SECTION_LABELS[section]}. ${message}`)
+          if (section === SECTION.PROFILE && failure.fieldErrors)
+            setErrors((current) => ({ ...current, [section]: failure.fieldErrors }))
+          return section
+        }
+      }
+    } finally {
+      setIsSaving(false)
+    }
+    onSaved?.()
+    return null
   }
 
   return {
     draft,
-    dirty,
+    changed,
+    isDirty: changed.length > 0,
+    errors,
+    saveError,
+    clearSaveError: () => setSaveError(null),
     isSaving,
-
-    setProfile: (field, value) => change((current) => ({ ...current, [field]: value })),
-
-    toggleService: (serviceId) =>
-      change((current) => ({
-        ...current,
-        serviceIds: current.serviceIds.includes(serviceId)
-          ? current.serviceIds.filter((id) => id !== serviceId)
-          : [...current.serviceIds, serviceId],
-      })),
-
-    addSchedule: (dayOfWeek) =>
-      change((current) => ({
-        ...current,
-        schedules: [...current.schedules, { id: nextTempId--, dayOfWeek, startTime: '08:00', endTime: '12:00' }],
-      })),
-
-    updateSchedule: (id, field, value) =>
-      change((current) => ({
-        ...current,
-        schedules: current.schedules.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
-      })),
-
-    removeSchedule: (id) =>
-      change((current) => ({ ...current, schedules: current.schedules.filter((item) => item.id !== id) })),
-
-    addBlock: (block) =>
-      change((current) => ({ ...current, blocks: [...current.blocks, { id: nextTempId--, ...block }] })),
-
-    removeBlock: (id) => change((current) => ({ ...current, blocks: current.blocks.filter((item) => item.id !== id) })),
-
-    toggleStatus: () =>
-      change((current) => ({
-        ...current,
-        status: current.status === ENTITY_STATUS.ACTIVE ? ENTITY_STATUS.INACTIVE : ENTITY_STATUS.ACTIVE,
-      })),
+    save,
 
     discard: () => {
-      setDraft(snapshot(dentist))
-      setDirty(false)
+      setDraft(toDraft(dentist))
+      setErrors(NO_ERRORS)
+      setSaveError(null)
     },
 
-    save: async () => {
-      setIsSaving(true)
-      try {
-        // TODO(api): await Promise.all([dentistsService.update(...), setServices(...), setSchedules(...)])
-        setDirty(false)
-        return true
-      } finally {
-        setIsSaving(false)
-      }
+    setProfile: (field, value) => {
+      setSection(SECTION.PROFILE, (profile) => ({ ...profile, [field]: value }))
+      clearError(SECTION.PROFILE, field)
+    },
+
+    toggleService: (serviceId) =>
+      setSection(SECTION.SERVICES, (ids) =>
+        ids.includes(serviceId) ? ids.filter((id) => id !== serviceId) : [...ids, serviceId],
+      ),
+
+    addSchedule: (dayOfWeek) =>
+      setSection(SECTION.SCHEDULES, (schedules) => [...schedules, suggestPeriod(schedules, dayOfWeek)]),
+
+    // Al cambiar un tramo se quitan los errores de todos: un traslape depende de los dos
+    updateSchedule: (id, field, value) => {
+      setSection(SECTION.SCHEDULES, (schedules) =>
+        schedules.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
+      )
+      setErrors((current) => ({ ...current, [SECTION.SCHEDULES]: {} }))
+    },
+
+    removeSchedule: (id) => {
+      setSection(SECTION.SCHEDULES, (schedules) => schedules.filter((item) => item.id !== id))
+      setErrors((current) => ({ ...current, [SECTION.SCHEDULES]: {} }))
     },
   }
 }

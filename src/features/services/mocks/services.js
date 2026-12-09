@@ -1,13 +1,7 @@
-// DATOS DE EJEMPLO: sustituir por servicesService.list() cuando exista el endpoint.
-// La forma imita la tabla services del API (camelCase) más el conteo de odontólogos habilitados.
+// DATOS DE EJEMPLO. Servicios y especialidades ya usan el API (servicesService); estos datos quedan solo para las
+// pantallas que siguen con mocks: «Mi horario» (features/dentists/pages/MySchedulePage) y mocks/appointments.js.
+// Borrar este archivo cuando se conecten.
 import { ENTITY_STATUS } from '@/constants/appointmentStatus'
-
-export const specialties = [
-  { id: 1, name: 'Odontología general', description: 'Atención integral y preventiva.' },
-  { id: 2, name: 'Periodoncia', description: 'Encías y tejidos de soporte.' },
-  { id: 3, name: 'Ortodoncia', description: 'Alineación dental.' },
-  { id: 4, name: 'Endodoncia', description: 'Tratamientos de conducto.' },
-]
 
 export const services = [
   {
