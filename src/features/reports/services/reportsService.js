@@ -3,14 +3,21 @@ import { ApiService } from '@/api'
 const reportsApi = new ApiService('/reports')
 
 /**
- * Llamadas al API de reportes (solo administrador). ESQUELETO: la página todavía usa features/reports/mocks/.
+ * Llamadas al API de reportes (solo administrador).
  */
 export const reportsService = {
   /**
    * GET /reports/appointments?from=&to=&dentistId=&serviceId=&status=
-   * Responde totales, serie semanal por estado y desgloses por odontólogo y servicio.
+   * from y to son días "AAAA-MM-DD" de Costa Rica, con los dos extremos incluidos (un año como máximo).
+   * Responde los totales por estado, el total del período anterior, la serie por semana o mes y los desgloses
+   * por odontólogo y servicio. Adaptar con toReportView (utils/reportMapper.js).
    */
-  summary(filters, config) {
-    return reportsApi.get('/appointments', { params: filters, ...config })
+  summary(params, config) {
+    return reportsApi.get('/appointments', { params, ...config })
+  },
+
+  /** GET /reports/filters: todos los odontólogos y servicios { id, name, status }, también los inactivos. */
+  filters(config) {
+    return reportsApi.get('/filters', config)
   },
 }

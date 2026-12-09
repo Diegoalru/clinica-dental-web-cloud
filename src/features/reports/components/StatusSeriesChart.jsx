@@ -2,19 +2,33 @@ const SERIES = [
   { key: 'completed', label: 'Atendidas', color: 'fill-emerald-500' },
   { key: 'cancelled', label: 'Canceladas', color: 'fill-slate-400' },
   { key: 'noShow', label: 'No asistidas', color: 'fill-rose-400' },
+  { key: 'open', label: 'Por atender', color: 'fill-amber-400' },
 ]
 
 const WIDTH = 640
 const HEIGHT = 260
 const PADDING = { top: 16, right: 16, bottom: 36, left: 40 }
 
-/** Barras apiladas por semana y estado, en SVG puro (sin librerías). `data`: [{ label, completed, cancelled, noShow }]. */
-function WeeklyStatusChart({ data }) {
+// Paso del eje: 1, 2 o 5 por una potencia de 10, para unas 5 líneas como máximo (nunca menos de 1 cita)
+function axisStep(maxTotal) {
+  const raw = maxTotal / 5
+  const magnitude = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 5, 10].map((factor) => factor * magnitude).find((value) => value >= raw)
+  return Math.max(1, step)
+}
+
+/**
+ * Barras apiladas por estado, una por semana o por mes, en SVG puro (sin librerías).
+ * `data`: [{ key, label, rangeLabel, completed, cancelled, noShow, open }]; `title`: texto para lectores de pantalla.
+ */
+function StatusSeriesChart({ data, title }) {
+  if (data.length === 0) return null
+
   const innerWidth = WIDTH - PADDING.left - PADDING.right
   const innerHeight = HEIGHT - PADDING.top - PADDING.bottom
-  const totals = data.map((week) => SERIES.reduce((sum, serie) => sum + week[serie.key], 0))
+  const totals = data.map((bucket) => SERIES.reduce((sum, serie) => sum + (bucket[serie.key] ?? 0), 0))
   const maxTotal = Math.max(...totals, 1)
-  const step = maxTotal > 40 ? 20 : 10
+  const step = axisStep(maxTotal)
   const axisMax = Math.ceil(maxTotal / step) * step
   const ticks = Array.from({ length: axisMax / step + 1 }, (_, index) => index * step)
   const slot = innerWidth / data.length
@@ -23,7 +37,7 @@ function WeeklyStatusChart({ data }) {
 
   return (
     <div>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Citas por semana y estado" className="h-auto w-full">
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={title} className="h-auto w-full">
         {ticks.map((tick) => (
           <g key={tick}>
             <line x1={PADDING.left} x2={WIDTH - PADDING.right} y1={y(tick)} y2={y(tick)} className="stroke-slate-200" strokeDasharray={tick === 0 ? undefined : '3 3'} />
@@ -32,24 +46,24 @@ function WeeklyStatusChart({ data }) {
             </text>
           </g>
         ))}
-        {data.map((week, index) => {
+        {data.map((bucket, index) => {
           const x = PADDING.left + slot * index + (slot - barWidth) / 2
           let cursor = 0
           return (
-            <g key={week.label}>
+            <g key={bucket.key}>
               {SERIES.map((serie) => {
-                const value = week[serie.key]
+                const value = bucket[serie.key] ?? 0
                 const top = y(cursor + value)
                 const height = y(cursor) - top
                 cursor += value
                 return (
                   <rect key={serie.key} x={x} y={top} width={barWidth} height={height} className={serie.color} rx={2}>
-                    <title>{`${week.label} · ${serie.label}: ${value}`}</title>
+                    <title>{`${bucket.rangeLabel ?? bucket.label} · ${serie.label}: ${value}`}</title>
                   </rect>
                 )
               })}
               <text x={x + barWidth / 2} y={HEIGHT - PADDING.bottom + 18} textAnchor="middle" className="fill-slate-500 text-[11px]">
-                {week.label}
+                {bucket.label}
               </text>
             </g>
           )
@@ -69,4 +83,4 @@ function WeeklyStatusChart({ data }) {
   )
 }
 
-export default WeeklyStatusChart
+export default StatusSeriesChart
