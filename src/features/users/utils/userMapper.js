@@ -115,7 +115,7 @@ export function roleFieldFor(user, currentUserId) {
   return {
     options: INTERCHANGEABLE_ROLES.map(roleOption),
     locked: false,
-    hint: 'Un cambio de rol aplica cuando la persona vuelve a iniciar sesión.',
+    hint: 'Al cambiar el rol se cierra la sesión que tenga abierta la persona.',
   }
 }
 
@@ -140,7 +140,7 @@ export function describeDeactivation(user) {
   return [
     `${user.fullName} no podrá iniciar sesión.`,
     consequences[user.role],
-    'Si ya tiene una sesión abierta, sigue activa hasta que venza.',
+    'Si tiene una sesión abierta, se cerrará.',
   ]
     .filter(Boolean)
     .join(' ')

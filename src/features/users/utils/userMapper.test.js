@@ -124,6 +124,7 @@ test('roleFieldFor bloquea el propio rol y el de odontólogo; intercambia admini
 
   const receptionistField = roleFieldFor(receptionist, me.id)
   assert.equal(receptionistField.locked, false)
+  assert.match(receptionistField.hint, /se cierra la sesión/)
   assert.deepEqual(receptionistField.options.map((option) => option.value), ['ADMIN', 'RECEPTIONIST'])
 })
 
@@ -144,5 +145,5 @@ test('rowActionsFor: el paciente no se edita y nadie se desactiva a sí mismo', 
 test('describeDeactivation explica la consecuencia según el rol', () => {
   assert.match(describeDeactivation(dentist), /agendar citas/)
   assert.match(describeDeactivation(patient), /Su ficha y sus citas no cambian/)
-  assert.match(describeDeactivation(receptionist), /^Lucía Prado no podrá iniciar sesión\. Si ya tiene/)
+  assert.match(describeDeactivation(receptionist), /^Lucía Prado no podrá iniciar sesión\. Si tiene una sesión abierta, se cerrará\.$/)
 })

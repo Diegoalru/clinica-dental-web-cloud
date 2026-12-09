@@ -44,7 +44,7 @@ function UsersPage() {
     setModal(null)
     const parts = [created ? `Usuario ${saved.fullName} creado.` : `Usuario ${saved.fullName} actualizado.`]
     if (created && saved.role === ROLES.DENTIST) parts.push('Configure su horario y servicios en Odontólogos.')
-    if (roleChanged) parts.push('El nuevo rol aplica cuando vuelva a iniciar sesión.')
+    if (roleChanged) parts.push('Si tenía una sesión abierta, debe iniciar sesión de nuevo.')
     setNotice({ tone: 'success', text: parts.join(' ') })
     list.reload()
   }
