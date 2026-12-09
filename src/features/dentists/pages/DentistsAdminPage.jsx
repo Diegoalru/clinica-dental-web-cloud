@@ -12,6 +12,7 @@ import { useSpecialties } from '@/features/services/hooks/useSpecialties'
 import { servicesService } from '@/features/services/services/servicesService'
 import UserFormModal from '@/features/users/components/UserFormModal'
 import { useReloadableList } from '@/hooks/useReloadableList'
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import ConfirmModal from '../components/ConfirmModal'
 import DentistEditor from '../components/DentistEditor'
 import { useDentistDetail } from '../hooks/useDentistDetail'
@@ -28,6 +29,9 @@ function DentistsAdminPage() {
   const [isDirty, setIsDirty] = useState(false)
   // Odontólogo que se quiso abrir con cambios sin guardar en el actual
   const [pendingId, setPendingId] = useState(null)
+  // Bloqueado cuando se quiso ir a otra página con cambios sin guardar
+  const blocker = useUnsavedChanges(isDirty)
+  const isLeaving = blocker.state === 'blocked'
   const [newOpen, setNewOpen] = useState(false)
   const [notice, setNotice] = useState(null)
 
@@ -38,7 +42,10 @@ function DentistsAdminPage() {
 
   // Estables: Modal vuelve a tomar el foco si cambia onClose, y una recarga de la lista lo quitaría del campo
   const closeNew = useCallback(() => setNewOpen(false), [])
-  const cancelPending = useCallback(() => setPendingId(null), [])
+  const keepEditing = useCallback(() => {
+    setPendingId(null)
+    if (blocker.state === 'blocked') blocker.reset()
+  }, [blocker])
 
   const open = (id) => {
     if (id === selectedId) return
@@ -48,6 +55,16 @@ function DentistsAdminPage() {
     }
     setNotice(null)
     setChosenId(id)
+  }
+
+  const discardChanges = () => {
+    if (isLeaving) {
+      blocker.proceed()
+      return
+    }
+    setNotice(null)
+    setChosenId(pendingId)
+    setPendingId(null)
   }
 
   const onCreated = ({ saved }) => {
@@ -169,18 +186,17 @@ function DentistsAdminPage() {
       {newOpen && <UserFormModal fixedRole={ROLES.DENTIST} onClose={closeNew} onSaved={onCreated} />}
 
       <ConfirmModal
-        open={pendingId !== null}
+        open={isLeaving || pendingId !== null}
         title="Hay cambios sin guardar"
         confirmLabel="Descartar cambios"
         cancelLabel="Seguir editando"
-        onCancel={cancelPending}
-        onConfirm={() => {
-          setNotice(null)
-          setChosenId(pendingId)
-          setPendingId(null)
-        }}
+        onCancel={keepEditing}
+        onConfirm={discardChanges}
       >
-        <p>Si abre otro odontólogo, se pierden los cambios de {detail.dentist?.fullName}.</p>
+        <p>
+          {isLeaving ? 'Si sale de esta página' : 'Si abre otro odontólogo'}, se pierden los cambios de{' '}
+          {detail.dentist?.fullName}.
+        </p>
       </ConfirmModal>
     </PageContainer>
   )
