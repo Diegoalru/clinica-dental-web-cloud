@@ -123,14 +123,16 @@ const appointments = (count) => (count === 1 ? '1 cita' : `${count} citas`)
 
 /**
  * Casilla de un servicio del catálogo. Uno ya habilitado con el que hubo citas no se puede quitar: la base guarda
- * la pareja odontólogo-servicio en cada cita.
+ * la pareja odontólogo-servicio en cada cita. Si la cita llegó después de desmarcarlo (`selected` es lo que dice el
+ * borrador), la casilla sigue libre para poder volver a marcarlo.
  */
-export function describeServiceOption(service, dentist) {
+export function describeServiceOption(service, dentist, selected) {
   const count = dentist.services.find((item) => item.id === service.id)?.appointmentCount ?? 0
   const notes = []
   if (service.status === ENTITY_STATUS.INACTIVE) notes.push('Servicio inactivo: no se ofrece al agendar.')
-  if (count > 0) notes.push(`No se puede quitar: ya tiene ${appointments(count)} con este servicio.`)
-  return { locked: count > 0, description: notes.join(' ') || undefined }
+  if (count > 0)
+    notes.push(`${selected ? 'No se puede quitar' : 'Vuelva a marcarlo'}: ya tiene ${appointments(count)} con este servicio.`)
+  return { locked: selected && count > 0, description: notes.join(' ') || undefined }
 }
 
 /** Qué le falta a un odontólogo activo para poder reservarle citas, o null si no le falta nada. */

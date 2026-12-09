@@ -32,10 +32,11 @@ const without = (object, key) => Object.fromEntries(Object.entries(object).filte
  * difieren son `changed` y solo esas se envían al guardar, cada una a su endpoint.
  *
  * Si una falla, las anteriores ya quedaron guardadas, las demás siguen en el borrador y `saveError` dice cuál fue.
- * `onUpdated(ficha)` recibe la respuesta de cada sección; `onSaved()` avisa cuando se guardaron todas.
+ * `onUpdated(ficha, seccion)` recibe la respuesta de cada sección; `onSaved()` avisa cuando se guardaron todas.
  * `save` devuelve la sección con problemas, o null si todo salió bien.
  *
- * Los bloqueos y el estado no pasan por aquí: se aplican al momento (useDentistBlocks y useDentistStatus).
+ * Los bloqueos y el estado no pasan por aquí: se aplican al momento (useBlockForm, useBlockRemoval y
+ * useDentistStatus).
  */
 export function useDentistEditor({ dentist, onUpdated, onSaved }) {
   const [draft, setDraft] = useState(() => toDraft(dentist))
@@ -65,7 +66,7 @@ export function useDentistEditor({ dentist, onUpdated, onSaved }) {
       for (const section of changed) {
         try {
           const updated = await SEND[section](dentist.id, draft[section])
-          onUpdated?.(updated)
+          onUpdated?.(updated, section)
           // Lo que quedó guardado (por ejemplo, el colegiado sin espacios)
           setDraft((current) => ({ ...current, [section]: toDraft(updated)[section] }))
         } catch (failure) {

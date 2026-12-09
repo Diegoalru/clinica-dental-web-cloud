@@ -57,11 +57,12 @@ function DentistEditor({
 
   const editor = useDentistEditor({
     dentist,
-    onUpdated: onUpdate,
-    onSaved: () => {
-      onNotice({ tone: 'success', text: `Cambios de ${dentist.fullName} guardados.` })
-      onListChanged()
+    // La lista muestra datos del perfil. Se recarga al guardarlo y no al final: si otra sección falla, el perfil ya cambió
+    onUpdated: (updated, section) => {
+      onUpdate(updated)
+      if (section === SECTION.PROFILE) onListChanged()
     },
+    onSaved: () => onNotice({ tone: 'success', text: `Cambios de ${dentist.fullName} guardados.` }),
   })
   const status = useDentistStatus({
     dentist,

@@ -27,13 +27,14 @@ function ServicesChecklist({ catalog, dentist, selectedIds, onToggle }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {catalog.items.map((service) => {
-        const { locked, description } = describeServiceOption(service, dentist)
+        const selected = selectedIds.includes(service.id)
+        const { locked, description } = describeServiceOption(service, dentist, selected)
         return (
           <Checkbox
             key={service.id}
             label={service.name}
             description={description}
-            checked={selectedIds.includes(service.id)}
+            checked={selected}
             disabled={locked}
             onChange={() => onToggle(service.id)}
           />

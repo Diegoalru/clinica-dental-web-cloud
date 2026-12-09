@@ -133,16 +133,22 @@ test('insertBlock conserva el orden por inicio', () => {
 })
 
 test('describeServiceOption bloquea los servicios con los que ya hubo citas', () => {
-  const extraction = describeServiceOption({ id: 4, status: 'ACTIVE' }, ana)
+  const extraction = describeServiceOption({ id: 4, status: 'ACTIVE' }, ana, true)
   assert.equal(extraction.locked, true)
   assert.match(extraction.description, /ya tiene 2 citas/)
 
-  assert.deepEqual(describeServiceOption({ id: 6, status: 'ACTIVE' }, ana), { locked: false, description: undefined })
+  assert.deepEqual(describeServiceOption({ id: 6, status: 'ACTIVE' }, ana, true), { locked: false, description: undefined })
 
   // Todavía no habilitado para el odontólogo
-  const inactive = describeServiceOption({ id: 9, status: 'INACTIVE' }, ana)
+  const inactive = describeServiceOption({ id: 9, status: 'INACTIVE' }, ana, false)
   assert.equal(inactive.locked, false)
   assert.match(inactive.description, /Servicio inactivo/)
+})
+
+test('describeServiceOption deja volver a marcar un servicio que recibió una cita después de desmarcarlo', () => {
+  const extraction = describeServiceOption({ id: 4, status: 'ACTIVE' }, ana, false)
+  assert.equal(extraction.locked, false)
+  assert.match(extraction.description, /^Vuelva a marcarlo: ya tiene 2 citas/)
 })
 
 test('describeMissingSetup dice qué falta para poder reservar', () => {
