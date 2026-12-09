@@ -72,6 +72,13 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
+  // Vuelve a pedir el usuario, por ejemplo después de editar la propia cuenta. Si la sesión cambió mientras respondía,
+  // no hace nada. Deja pasar el ApiError.
+  const refreshUser = useCallback(async () => {
+    const fresh = await authService.me()
+    setUser((current) => (current?.id === fresh.id ? fresh : current))
+  }, [])
+
   const hasRole = useCallback((...roles) => user !== null && roles.includes(user.role), [user])
 
   const value = useMemo(
@@ -83,9 +90,10 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      refreshUser,
       hasRole,
     }),
-    [user, isLoading, sessionExpired, login, register, logout, hasRole],
+    [user, isLoading, sessionExpired, login, register, logout, refreshUser, hasRole],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

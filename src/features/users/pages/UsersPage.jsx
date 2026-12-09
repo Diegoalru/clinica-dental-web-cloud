@@ -25,7 +25,7 @@ import { ROLE_FILTER_TABS, rowActionsFor, STATUS_FILTER_OPTIONS, USER_PAGE_SIZE 
 
 /** Usuarios (administración): cuentas de acceso con búsqueda, filtros, alta del personal, edición y estado. */
 function UsersPage() {
-  const { user: me } = useAuth()
+  const { user: me, refreshUser } = useAuth()
   const list = useUsersList()
   // null: cerrado; { user: null }: nuevo; { user }: editar
   const [modal, setModal] = useState(null)
@@ -47,6 +47,8 @@ function UsersPage() {
     if (roleChanged) parts.push('Si tenía una sesión abierta, debe iniciar sesión de nuevo.')
     setNotice({ tone: 'success', text: parts.join(' ') })
     list.reload()
+    // El encabezado muestra el nombre propio. Si esto falla, la cuenta ya se guardó: se verá al recargar la página
+    if (saved.id === me?.id) refreshUser().catch(() => {})
   }
 
   const firstLoad = list.isLoading && list.users.length === 0
