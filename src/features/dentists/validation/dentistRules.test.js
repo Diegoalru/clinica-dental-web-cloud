@@ -54,6 +54,27 @@ test('blockRules: el fin debe ser posterior al inicio y futuro', () => {
   assert.equal(validate({ endTime: '' }), true)
 })
 
+test('blockRules: un bloqueo dura 366 días como máximo', () => {
+  const form = { startDate: '2099-01-10', startTime: '08:00', endDate: '2100-01-11', endTime: '08:00' }
+  const validate = (changes) => {
+    const values = { ...form, ...changes }
+    return blockRules.endDate.validate(values.endDate, values)
+  }
+  assert.equal(validate({}), true)
+  assert.equal(validate({ endTime: '08:01' }), 'El bloqueo no puede durar más de 366 días.')
+  assert.match(validate({ endDate: '2206-01-10' }), /366 días/)
+  assert.match(validate({ endDate: '9999-12-31' }), /366 días/)
+})
+
+test('blockRules: un año de más de 4 dígitos se marca en su campo', () => {
+  const form = { startDate: '2099-01-10', startTime: '08:00', endDate: '20990-01-11', endTime: '08:00' }
+  assert.equal(blockRules.endDate.validate(form.endDate, form), 'Revise el año.')
+  assert.equal(blockRules.startDate.validate('20990-01-10'), 'Revise el año.')
+  assert.equal(blockRules.startDate.validate('2099-01-10'), true)
+  // El inicio ya tiene su propio mensaje
+  assert.equal(blockRules.endDate.validate('2099-01-11', { ...form, startDate: '20990-01-10' }), true)
+})
+
 test('blockRules: motivo de hasta 255 caracteres', () => {
   assert.equal(blockRules.reason.validate('a'.repeat(255)), true)
   assert.match(blockRules.reason.validate('a'.repeat(256)), /255/)

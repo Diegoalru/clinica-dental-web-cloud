@@ -5,6 +5,9 @@ import { parseClinicDate, toApiDateTime } from '../../../utils/clinicTime.js'
 
 const MAX_LICENSE = 30
 const MAX_REASON = 255
+/** Duración máxima de un bloqueo, en días: un error al escribir el año dejaría al odontólogo sin espacios. */
+const MAX_BLOCK_DAYS = 366
+const DAY_MS = 86_400_000
 
 const length = (value) => (typeof value === 'string' ? value.trim().length : 0)
 
@@ -42,20 +45,31 @@ export function validateSchedules(schedules) {
   return errors
 }
 
-// El orden se revisa en la fecha de fin; `deps` la vuelve a revisar cuando cambia cualquiera de las otras
+// <input type="date"> acepta años de hasta 6 dígitos
+const hasFourDigitYear = (date) => /^\d{4}-/.test(date)
+const INVALID_YEAR = 'Revise el año.'
+
+// El orden y la duración se revisan en la fecha de fin; `deps` la vuelve a revisar cuando cambia cualquiera de las otras
 const deps = ['endDate']
 
 /** Reglas del formulario de bloqueo (React Hook Form). */
 export const blockRules = {
-  startDate: { required: 'Indique la fecha de inicio.', deps },
+  startDate: {
+    required: 'Indique la fecha de inicio.',
+    validate: (value) => hasFourDigitYear(value) || INVALID_YEAR,
+    deps,
+  },
   startTime: { required: 'Indique la hora de inicio.', deps },
   endDate: {
     required: 'Indique la fecha de fin.',
     validate: (value, form) => {
-      if (!form.startDate || !form.startTime || !form.endTime) return true
-      const end = toApiDateTime(value, form.endTime)
-      if (end <= toApiDateTime(form.startDate, form.startTime)) return 'El fin debe ser posterior al inicio.'
-      return parseClinicDate(end) > new Date() || 'El bloqueo ya terminó. Elija un fin futuro.'
+      if (!hasFourDigitYear(value)) return INVALID_YEAR
+      if (!hasFourDigitYear(form.startDate) || !form.startTime || !form.endTime) return true
+      const start = parseClinicDate(toApiDateTime(form.startDate, form.startTime))
+      const end = parseClinicDate(toApiDateTime(value, form.endTime))
+      if (end <= start) return 'El fin debe ser posterior al inicio.'
+      if (end <= new Date()) return 'El bloqueo ya terminó. Elija un fin futuro.'
+      return end - start <= MAX_BLOCK_DAYS * DAY_MS || `El bloqueo no puede durar más de ${MAX_BLOCK_DAYS} días.`
     },
   },
   endTime: { required: 'Indique la hora de fin.', deps },
