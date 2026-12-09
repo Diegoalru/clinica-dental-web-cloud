@@ -1,0 +1,68 @@
+# Integración continua del frontend: en cada PR y en cada push a dev o main corre lint, pruebas y build,
+# y verifica que la imagen Docker se construya. No publica nada.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un push nuevo a la misma rama cancela la ejecución anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Vite incrusta las variables API_* al compilar. Aquí basta un valor de ejemplo: el despliegue define el real.
+env:
+  API_BASE_URL: http://localhost:5125/api/v1
+  API_TIMEOUT: "15000"
+
+jobs:
+  build-test:
+    name: Lint, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    name: Imagen Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construir la imagen (sin publicar)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          build-args: |
+            API_BASE_URL=${{ env.API_BASE_URL }}
+            API_TIMEOUT=${{ env.API_TIMEOUT }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
