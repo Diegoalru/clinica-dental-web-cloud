@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import PageContainer from '@/components/common/PageContainer'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
@@ -21,7 +21,13 @@ import UserFormModal from '../components/UserFormModal'
 import UserStatusModal from '../components/UserStatusModal'
 import { useUserStatus } from '../hooks/useUserStatus'
 import { useUsersList } from '../hooks/useUsersList'
-import { ROLE_FILTER_TABS, rowActionsFor, STATUS_FILTER_OPTIONS, USER_PAGE_SIZE } from '../utils/userMapper'
+import {
+  ROLE_FILTER_TABS,
+  rowActionsFor,
+  SEARCH_MAX_LENGTH,
+  STATUS_FILTER_OPTIONS,
+  USER_PAGE_SIZE,
+} from '../utils/userMapper'
 
 /** Usuarios (administración): cuentas de acceso con búsqueda, filtros, alta del personal, edición y estado. */
 function UsersPage() {
@@ -30,6 +36,8 @@ function UsersPage() {
   // null: cerrado; { user: null }: nuevo; { user }: editar
   const [modal, setModal] = useState(null)
   const [notice, setNotice] = useState(null)
+  // Estable: Modal vuelve a tomar el foco si cambia onClose
+  const closeModal = useCallback(() => setModal(null), [])
 
   const status = useUserStatus({
     onChanged: (updated) => {
@@ -41,7 +49,7 @@ function UsersPage() {
   })
 
   const onSaved = ({ saved, created, roleChanged }) => {
-    setModal(null)
+    closeModal()
     const parts = [created ? `Usuario ${saved.fullName} creado.` : `Usuario ${saved.fullName} actualizado.`]
     if (created && saved.role === ROLES.DENTIST) parts.push('Configure su horario y servicios en Odontólogos.')
     if (roleChanged) parts.push('Si tenía una sesión abierta, debe iniciar sesión de nuevo.')
@@ -86,6 +94,7 @@ function UsersPage() {
             value={list.search}
             onChange={list.setSearch}
             placeholder="Buscar por nombre o correo"
+            maxLength={SEARCH_MAX_LENGTH}
             className="w-full sm:w-72"
           />
           <Select
@@ -188,7 +197,7 @@ function UsersPage() {
           key={modal.user?.id ?? 'new'}
           user={modal.user}
           currentUserId={me?.id}
-          onClose={() => setModal(null)}
+          onClose={closeModal}
           onSaved={onSaved}
         />
       )}

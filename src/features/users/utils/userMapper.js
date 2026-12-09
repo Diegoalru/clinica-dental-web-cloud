@@ -6,6 +6,9 @@ import { ROLE_LABELS, ROLES } from '../../../constants/roles.js'
 
 export const USER_PAGE_SIZE = 20
 
+/** Largo máximo de la búsqueda que acepta el API. */
+export const SEARCH_MAX_LENGTH = 100
+
 /** Valor de los filtros de rol y estado que no filtra. */
 export const ALL = 'ALL'
 

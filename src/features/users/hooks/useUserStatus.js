@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ENTITY_STATUS } from '@/constants/appointmentStatus'
 import { usersService } from '../services/usersService'
 
@@ -18,11 +18,12 @@ export function useUserStatus({ onChanged, onError } = {}) {
     setTarget(user)
   }
 
-  const cancel = () => {
+  // Estable: Modal vuelve a tomar el foco si cambia onClose
+  const cancel = useCallback(() => {
     if (isSaving) return
     setTarget(null)
     setError(null)
-  }
+  }, [isSaving])
 
   const confirmDeactivate = async () => {
     if (!target) return
