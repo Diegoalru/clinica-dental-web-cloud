@@ -132,6 +132,19 @@ test('valida el período con las mismas reglas que el API', () => {
   })
 })
 
+test('solo acepta años de 2000 a 2100, con el mensaje en cada fecha', () => {
+  const year = 'El año debe estar entre 2000 y 2100.'
+  assert.deepEqual(validateReportFilters({ from: '2000-01-01', to: '2000-01-31' }), {})
+  assert.deepEqual(validateReportFilters({ from: '2100-12-01', to: '2100-12-31' }), {})
+  assert.deepEqual(validateReportFilters({ from: '0001-01-01', to: '2026-01-31' }), { from: year })
+  assert.deepEqual(validateReportFilters({ from: '2026-12-01', to: '9999-12-31' }), { to: year })
+  assert.deepEqual(validateReportFilters({ from: '1999-12-31', to: '20260-12-31' }), { from: year, to: year })
+  assert.deepEqual(validateReportFilters({ from: '1999-12-31', to: '' }), {
+    from: year,
+    to: 'La fecha final es obligatoria.',
+  })
+})
+
 test('no envía los filtros vacíos', () => {
   assert.deepEqual(toReportParams({ from: '2026-10-01', to: '2026-10-31', dentistId: '', serviceId: '3', status: '' }), {
     from: '2026-10-01',

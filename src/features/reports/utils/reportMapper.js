@@ -5,13 +5,16 @@ import { APPOINTMENT_STATUS, APPOINTMENT_STATUS_LABELS } from '../../../constant
 /** Mayor período que acepta el API, en días. */
 export const MAX_PERIOD_DAYS = 366
 
+// Años que acepta el API
+const MIN_YEAR = 2000
+const MAX_YEAR = 2100
+
 /** Cómo agrupa el API la serie del gráfico: por semana (hasta 92 días) o por mes. */
 export const REPORT_GRANULARITY = Object.freeze({ WEEK: 'WEEK', MONTH: 'MONTH' })
 
 // Igual que MONTH_SHORT de utils/dateLabels.js, que no se puede cargar con `node --test` (importa sin extensión)
 const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 const DAY_MS = 86_400_000
 
 // IN_PROGRESS existe en el API y en la base, pero todavía no en constants/appointmentStatus.js
@@ -65,6 +68,13 @@ export function defaultReportFilters(today) {
   }
 }
 
+function dateError(iso, requiredMessage) {
+  if (!iso) return requiredMessage
+  // <input type="date"> acepta años de hasta 6 dígitos
+  const { year } = splitIso(iso)
+  return year >= MIN_YEAR && year <= MAX_YEAR ? null : `El año debe estar entre ${MIN_YEAR} y ${MAX_YEAR}.`
+}
+
 /**
  * Las mismas reglas que el API, para no pedir un reporte que va a rechazar.
  *
@@ -72,9 +82,11 @@ export function defaultReportFilters(today) {
  */
 export function validateReportFilters({ from, to }) {
   const errors = {}
-  if (!DATE_ONLY.test(from ?? '')) errors.from = 'La fecha inicial es obligatoria.'
-  if (!DATE_ONLY.test(to ?? '')) errors.to = 'La fecha final es obligatoria.'
-  if (errors.from || errors.to) return errors
+  const fromError = dateError(from, 'La fecha inicial es obligatoria.')
+  const toError = dateError(to, 'La fecha final es obligatoria.')
+  if (fromError) errors.from = fromError
+  if (toError) errors.to = toError
+  if (fromError || toError) return errors
 
   const days = periodDays(from, to)
   if (days < 1) errors.to = 'La fecha final no puede ser anterior a la inicial.'
