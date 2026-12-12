@@ -8,6 +8,7 @@ import { NAV_BY_ROLE, ROLE_TONES } from '@/constants/navigation'
 import { ROLE_LABELS } from '@/constants/roles'
 import { ROLES } from '@/constants/roles'
 import PatientNextAppointment from '@/features/appointments/components/PatientNextAppointment'
+import ClinicLocationCard from '@/features/clinic/components/ClinicLocationCard'
 import { useAuth } from '@/hooks/useAuth'
 import { firstName } from '@/utils/personName'
 
@@ -45,7 +46,12 @@ function Dashboard() {
         ))}
       </div>
 
-      {user.role === ROLES.PATIENT && <PatientNextAppointment />}
+      {user.role === ROLES.PATIENT && (
+        <>
+          <PatientNextAppointment />
+          <ClinicLocationCard />
+        </>
+      )}
 
       <Card title="Su cuenta" description="Datos que reconoce el sistema para su sesión.">
         <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
