@@ -46,20 +46,27 @@ function NewAppointmentPage() {
           <Card>
             <StepTitle number={1}>Paciente</StepTitle>
             {booking.patient ? (
-              <div className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border border-brand-200 bg-brand-50 p-4">
-                <span className="flex size-10 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">
-                  {booking.patient.fullName.charAt(0)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-slate-900">{booking.patient.fullName}</p>
-                  <p className="text-xs text-slate-600">
-                    Céd. {booking.patient.identification} · {booking.patient.phone ?? '—'} · {maskEmail(booking.patient.email)}
-                  </p>
+              <>
+                <div className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border border-brand-200 bg-brand-50 p-4">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">
+                    {booking.patient.fullName.charAt(0)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-slate-900">{booking.patient.fullName}</p>
+                    <p className="text-xs text-slate-600">
+                      Céd. {booking.patient.identification} · {booking.patient.phone ?? '—'} · {maskEmail(booking.patient.email)}
+                    </p>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={booking.clearPatient}>
+                    Cambiar
+                  </Button>
                 </div>
-                <Button variant="secondary" size="sm" onClick={booking.clearPatient}>
-                  Cambiar
-                </Button>
-              </div>
+                {!booking.patient.email && (
+                  <Alert tone="warning" className="mt-3">
+                    El paciente no tiene correo registrado: no recibirá confirmación ni recordatorio de la cita.
+                  </Alert>
+                )}
+              </>
             ) : (
               <div className="mt-4 space-y-3">
                 <div className="flex flex-wrap gap-3">

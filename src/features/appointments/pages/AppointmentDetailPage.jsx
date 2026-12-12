@@ -14,17 +14,18 @@ import Select from '@/components/ui/Select'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Tabs from '@/components/ui/Tabs'
 import Textarea from '@/components/ui/Textarea'
-import { APPOINTMENT_STATUS, NOTIFICATION_TYPE_LABELS } from '@/constants/appointmentStatus'
+import { APPOINTMENT_STATUS } from '@/constants/appointmentStatus'
 import { ROUTES } from '@/constants/routes'
 import { dentistsService } from '@/features/dentists/services/dentistsService'
 import { todayInClinic } from '@/utils/clinicTime'
 import { formatCurrency, formatDuration } from '@/utils/formatCurrency'
-import { formatDateTimeLog, formatDayMonthYear, formatShortDate, formatTime24, formatTimeRange } from '@/utils/dateLabels'
+import { formatDayMonthYear, formatShortDate, formatTime24, formatTimeRange } from '@/utils/dateLabels'
 import AppointmentLogTimeline from '../components/AppointmentLogTimeline'
 import SlotPicker from '../components/SlotPicker'
 import { useAppointmentDetail } from '../hooks/useAppointmentDetail'
 import { appointmentsService } from '../services/appointmentsService'
 import { hasStarted } from '../utils/appointmentMapper'
+import { describeNotification } from '../utils/notificationSummary'
 
 const TABS = [
   { value: 'logs', label: 'Bitácora' },
@@ -42,6 +43,22 @@ function Field({ label, value }) {
   )
 }
 
+/** Correos de la cita: tipo, destinatario, estado y el detalle del envío (o del fallo). */
+function NotificationItem({ notification, now }) {
+  const summary = describeNotification(notification, now)
+  return (
+    <li className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-slate-900">{summary.title}</p>
+        {notification.recipient && <p className="truncate text-xs text-slate-500">Para: {notification.recipient}</p>}
+        {summary.previous && <p className="text-xs text-slate-500">{summary.previous}</p>}
+        {summary.detail && <p className="text-xs text-slate-500">{summary.detail}</p>}
+      </div>
+      <StatusBadge tone={summary.tone}>{summary.label}</StatusBadge>
+    </li>
+  )
+}
+
 /** Detalle de cita (recepción): datos, confirmar, cancelar, marcar que no asistió, notificaciones y bitácora. */
 function AppointmentDetailPage() {
   const { id } = useParams()
@@ -53,7 +70,8 @@ function AppointmentDetailPage() {
   const [cancelReason, setCancelReason] = useState('')
   const [cancelError, setCancelError] = useState(null)
   const [message, setMessage] = useState(null)
-  const [now] = useState(() => new Date())
+  // "Ahora" se fija al cargar y se renueva después de cada cambio, para que el estado de los correos esté al día
+  const [now, setNow] = useState(() => new Date())
   const [rescheduleOpen, setRescheduleOpen] = useState(false)
   const [newDate, setNewDate] = useState('')
   const [newDentistId, setNewDentistId] = useState('')
@@ -113,10 +131,20 @@ function AppointmentDetailPage() {
   const { patient, dentist, service, logs, notifications } = appointment
   const isOpen = OPEN_STATUSES.includes(appointment.status)
   const started = hasStarted(appointment, now)
+  // El API usa el correo actual del paciente; sin correo no se crean confirmaciones, recordatorios ni avisos
+  const emailNotice = patient.email ? ' Se avisará al paciente por correo.' : ''
 
   const run = async (action, successMessage) => {
     setMessage(null)
-    if (await action()) setMessage(successMessage)
+    if (await action()) {
+      setNow(new Date())
+      setMessage(successMessage)
+    }
+  }
+
+  const reloadNotifications = async () => {
+    await detail.reload()
+    setNow(new Date())
   }
 
   const confirmCancel = async () => {
@@ -125,7 +153,8 @@ function AppointmentDetailPage() {
       return
     }
     setCancelOpen(false)
-    await run(() => detail.cancel(cancelReason.trim()), 'Cita cancelada. El espacio quedó libre y se registró en la bitácora.')
+    await run(() => detail.cancel(cancelReason.trim()),
+      `Cita cancelada. El espacio quedó libre y se registró en la bitácora.${emailNotice}`)
     setCancelReason('')
   }
 
@@ -143,7 +172,8 @@ function AppointmentDetailPage() {
     if (!newTime) return
     if (await detail.reschedule({ date: newDate, time: newTime, dentistId: Number(newDentistId), remarks: reason })) {
       setRescheduleOpen(false)
-      setMessage('Cita reprogramada. Quedó pendiente de confirmación.')
+      setNow(new Date())
+      setMessage(`Cita reprogramada. Quedó pendiente de confirmación.${emailNotice}`)
     } else {
       setNewTime(null)
       setSlots([])
@@ -274,27 +304,34 @@ function AppointmentDetailPage() {
         </div>
 
         <div className="space-y-6">
-          <Card title="Notificaciones" actions={isOpen && !started &&
-            <Button variant="secondary" size="sm" disabled={detail.isSaving}
-              onClick={() => run(detail.resendConfirmation, 'Confirmación agregada a la cola de notificaciones.')}>
-              Encolar confirmación
-            </Button>}>
+          <Card
+            title="Notificaciones"
+            actions={
+              <>
+                <Button variant="ghost" size="icon-sm" icon="refresh" aria-label="Actualizar notificaciones"
+                  title="Actualizar" loading={detail.isReloading} disabled={detail.isSaving} onClick={reloadNotifications} />
+                {isOpen && !started && patient.email && (
+                  <Button variant="secondary" size="sm" icon="send" disabled={detail.isSaving || detail.isReloading}
+                    onClick={() => run(detail.resendConfirmation, `Se enviará una nueva confirmación a ${patient.email}.`)}>
+                    Reenviar confirmación
+                  </Button>
+                )}
+              </>
+            }
+          >
+            {isOpen && !started && !patient.email && (
+              <Alert tone="warning" className="mb-4">
+                El paciente no tiene correo: no recibe confirmación ni recordatorio. Agréguelo en{' '}
+                <Link to={ROUTES.RECEPTION_PATIENTS} className="font-medium underline">Pacientes</Link> y vuelva a esta
+                cita para reenviar la confirmación.
+              </Alert>
+            )}
             {notifications.length === 0 ? (
               <p className="text-sm text-slate-500">Sin notificaciones registradas.</p>
             ) : (
               <ul className="space-y-3">
                 {notifications.map((notification) => (
-                  <li key={notification.id} className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">{NOTIFICATION_TYPE_LABELS[notification.type] ?? notification.type}</p>
-                      <p className="text-xs text-slate-500">
-                        {notification.sentAt
-                          ? `Correo · ${formatDateTimeLog(notification.sentAt)}`
-                          : `Programado · ${formatDateTimeLog(notification.scheduledFor)}`}
-                      </p>
-                    </div>
-                    <StatusBadge status={notification.status} />
-                  </li>
+                  <NotificationItem key={notification.id} notification={notification} now={now} />
                 ))}
               </ul>
             )}

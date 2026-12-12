@@ -1,7 +1,7 @@
 // Etiquetas de fecha para la interfaz ("Vie 13 nov", "10:15 – 11:00", "Noviembre 2026") y aritmética
 // sobre fechas "AAAA-MM-DD". Todo lo que viene del API pasa por clinicTime.js para estar en hora de Costa Rica;
 // la aritmética de días se hace en UTC sobre la fecha sola, que no depende de la zona del navegador.
-import { getClinicParts } from './clinicTime'
+import { getClinicParts } from './clinicTime.js'
 
 export const WEEKDAY_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 export const WEEKDAY_LONG = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
