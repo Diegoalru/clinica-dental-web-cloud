@@ -5,15 +5,13 @@ import FormField from '@/components/ui/FormField'
 import Modal from '@/components/ui/Modal'
 import { usePatientForm } from '../hooks/usePatientForm'
 
-/**
- * Modal para registrar (o editar) un paciente. `duplicateOf`: paciente existente con la misma identificación,
- * para mostrar el aviso del wireframe con enlace al registro.
- */
-function PatientFormModal({ open, onClose, onSaved, initialValues, duplicateOf }) {
+/** Formulario de la ficha clínica. El acceso al portal se gestiona por separado. */
+function PatientFormModal({ open, onClose, onSaved, initialValues }) {
   const { field, errors, isSubmitting, formError, onSubmit, reset } = usePatientForm({ initialValues, onSaved })
   const editing = Boolean(initialValues?.id)
 
   const close = () => {
+    if (isSubmitting) return
     reset()
     onClose()
   }
@@ -27,7 +25,7 @@ function PatientFormModal({ open, onClose, onSaved, initialValues, duplicateOf }
       size="lg"
       footer={
         <>
-          <Button variant="secondary" onClick={close}>
+          <Button variant="secondary" onClick={close} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button type="submit" form="patient-form" loading={isSubmitting}>
@@ -38,10 +36,8 @@ function PatientFormModal({ open, onClose, onSaved, initialValues, duplicateOf }
     >
       <form id="patient-form" onSubmit={onSubmit} noValidate className="space-y-4">
         {formError && <Alert tone="error">{formError}</Alert>}
-        {duplicateOf && (
-          <Alert tone="warning" title="Ya existe un paciente con esta identificación.">
-            <Button variant="link">Ver registro de {duplicateOf.fullName}</Button>
-          </Alert>
+        {editing && initialValues.userId && (
+          <Alert tone="info">El correo de contacto de esta ficha no cambia el correo de inicio de sesión del paciente.</Alert>
         )}
 
         <FormField label="Nombre completo *" autoComplete="off" error={errors.fullName?.message} {...field('fullName')} />
@@ -56,7 +52,8 @@ function PatientFormModal({ open, onClose, onSaved, initialValues, duplicateOf }
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Teléfono" type="tel" error={errors.phone?.message} {...field('phone')} />
-          <FormField label="Correo electrónico" type="email" error={errors.email?.message} {...field('email')} />
+          <FormField label="Correo electrónico" type="email" hint="Correo de contacto; no crea una cuenta del portal."
+            error={errors.email?.message} {...field('email')} />
         </div>
         <FormField
           label="Contacto de emergencia"
@@ -66,17 +63,17 @@ function PatientFormModal({ open, onClose, onSaved, initialValues, duplicateOf }
         />
 
         <div className="space-y-3 rounded-lg bg-slate-50 p-4">
-          <Checkbox
-            label="Consentimiento de tratamiento de datos *"
-            description="Se guarda la fecha y hora de aceptación."
-            error={errors.acceptsDataConsent?.message}
-            {...field('acceptsDataConsent')}
-          />
-          <Checkbox
-            label="Crear acceso al portal del paciente"
-            description="Vincula el registro con una cuenta de usuario y envía la invitación por correo."
-            {...field('createPortalAccess')}
-          />
+          {editing && initialValues.dataConsentAt ? (
+            <p className="text-sm text-slate-700">Consentimiento registrado. Esta fecha no se borra al editar la ficha.</p>
+          ) : (
+            <Checkbox
+              label={editing ? 'Registrar consentimiento de tratamiento de datos' : 'Consentimiento de tratamiento de datos *'}
+              description="Se guarda la fecha y hora de aceptación."
+              error={errors.acceptsDataConsent?.message}
+              {...field('acceptsDataConsent')}
+            />
+          )}
+          {!editing && <p className="text-xs text-slate-600">Se crea solo la ficha clínica. El paciente podrá obtener acceso al portal después.</p>}
         </div>
       </form>
     </Modal>

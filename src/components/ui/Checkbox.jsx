@@ -11,7 +11,7 @@ function Checkbox({ label, description, error, className = '', ...inputProps }) 
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="flex cursor-pointer items-start gap-3">
+      <label htmlFor={id} className={`flex items-start gap-3 ${inputProps.disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
         <input
           id={id}
           type="checkbox"

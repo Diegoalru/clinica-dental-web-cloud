@@ -7,45 +7,50 @@ import Textarea from '@/components/ui/Textarea'
 import { ENTITY_STATUS } from '@/constants/appointmentStatus'
 import { useServiceForm } from '../hooks/useServiceForm'
 
-/** Modal para crear o editar un servicio del catálogo. */
-function ServiceFormModal({ open, onClose, onSaved, initialValues }) {
-  const { field, errors, isSubmitting, formError, onSubmit, reset } = useServiceForm({ initialValues, onSaved })
-  const editing = Boolean(initialValues?.id)
-
-  const close = () => {
-    reset()
-    onClose()
-  }
+/**
+ * Modal para crear o editar un servicio del catálogo.
+ * Se monta solo mientras está abierto, así cada apertura empieza con el formulario limpio.
+ */
+function ServiceFormModal({ service = null, onClose, onSaved }) {
+  const { editing, field, errors, isSubmitting, formError, onSubmit, deactivationWarning } = useServiceForm({
+    service,
+    onSaved,
+  })
 
   return (
     <Modal
-      open={open}
-      onClose={close}
+      open
+      onClose={onClose}
       title={editing ? 'Editar servicio' : 'Nuevo servicio'}
       footer={
         <>
-          <Button variant="secondary" onClick={close}>
+          <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="submit" form="service-form" loading={isSubmitting}>
-            Guardar
+            {editing ? 'Guardar' : 'Crear servicio'}
           </Button>
         </>
       }
     >
       <form id="service-form" onSubmit={onSubmit} noValidate className="space-y-4">
         {formError && <Alert tone="error">{formError}</Alert>}
-        <FormField label="Nombre *" error={errors.name?.message} {...field('name')} />
+        <FormField label="Nombre *" autoComplete="off" error={errors.name?.message} {...field('name')} />
         <Textarea label="Descripción" rows={2} error={errors.description?.message} {...field('description')} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Duración (min) *" type="number" min="5" step="5" error={errors.durationMinutes?.message} {...field('durationMinutes')} />
+          <FormField label="Duración (min) *" type="number" min="5" max="480" step="5" error={errors.durationMinutes?.message} {...field('durationMinutes')} />
           <FormField label="Precio (₡) *" type="number" min="0" step="500" error={errors.price?.message} {...field('price')} />
         </div>
         <Select label="Estado" error={errors.status?.message} {...field('status')}>
           <option value={ENTITY_STATUS.ACTIVE}>Activo (visible al agendar)</option>
           <option value={ENTITY_STATUS.INACTIVE}>Inactivo</option>
         </Select>
-        <Alert tone="info">Cambiar el precio no altera citas ya agendadas: cada cita conserva su precio de referencia.</Alert>
+        {deactivationWarning && <Alert tone="warning">{deactivationWarning}</Alert>}
+        {editing && (
+          <Alert tone="info">
+            Las citas ya agendadas conservan su precio y su duración. Si una se reprograma, usa la duración nueva.
+          </Alert>
+        )}
       </form>
     </Modal>
   )

@@ -97,6 +97,9 @@ function RegisterPage() {
           Inicie sesión
         </Link>
       </p>
+      <p className="mt-3 text-sm text-slate-600">
+        Si recepción ya creó su ficha clínica, solicite allí un enlace para activar el portal.
+      </p>
     </section>
   )
 }

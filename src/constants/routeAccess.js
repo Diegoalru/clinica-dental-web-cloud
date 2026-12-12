@@ -21,7 +21,7 @@ const ACCESS_BY_PREFIX = Object.freeze([
 ])
 
 // Páginas que no tienen sentido como destino después de iniciar sesión
-const NEVER_A_DESTINATION = [ROUTES.FORBIDDEN, ROUTES.LOGIN, ROUTES.REGISTER]
+const NEVER_A_DESTINATION = [ROUTES.FORBIDDEN, ROUTES.LOGIN, ROUTES.REGISTER, ROUTES.ACTIVATE_PATIENT]
 
 /**
  * ¿Puede este rol abrir la ruta? Acepta la ruta con query ("/citas?x=1").
