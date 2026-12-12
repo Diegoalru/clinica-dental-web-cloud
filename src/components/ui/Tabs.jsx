@@ -7,7 +7,7 @@ function Tabs({ items, value, onChange, variant = 'underline', label, className 
     <div
       role="tablist"
       aria-label={label}
-      className={`flex gap-1 overflow-x-auto ${isPills ? '' : 'border-b border-slate-200'} ${className}`}
+      className={`flex gap-1 overflow-x-auto overflow-y-hidden ${isPills ? '' : 'border-b border-slate-200'} ${className}`}
     >
       {items.map((item) => {
         const active = item.value === value

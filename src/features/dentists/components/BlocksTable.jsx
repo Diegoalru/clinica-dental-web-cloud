@@ -3,7 +3,10 @@ import EmptyState from '@/components/ui/EmptyState'
 import Table, { Td, Th } from '@/components/ui/Table'
 import { formatDateTimeShort } from '@/utils/dateLabels'
 
-/** Bloqueos puntuales (vacaciones, reuniones). `blocks`: [{ id, startsAt, endsAt, reason }]. */
+/**
+ * Bloqueos puntuales (vacaciones, reuniones). `blocks`: [{ id, startsAt, endsAt, reason }].
+ * Con `editable` cada fila se puede eliminar: `onRemove(bloqueo)`.
+ */
 function BlocksTable({ blocks, editable = false, onRemove }) {
   if (blocks.length === 0) {
     return <EmptyState icon="clock" title="Sin bloqueos próximos" description="Los bloqueos quitan espacios de la agenda." />
@@ -27,7 +30,7 @@ function BlocksTable({ blocks, editable = false, onRemove }) {
             <Td className="text-slate-900">{block.reason || '—'}</Td>
             {editable && (
               <Td align="right">
-                <Button variant="ghost" size="sm" icon="trash" className="text-rose-600 hover:bg-rose-50" onClick={() => onRemove(block.id)}>
+                <Button variant="ghost" size="sm" icon="trash" className="text-rose-600 hover:bg-rose-50" onClick={() => onRemove(block)}>
                   Eliminar
                 </Button>
               </Td>

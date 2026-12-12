@@ -12,6 +12,7 @@ import { AuthContext } from '@/context/AuthContext'
  *   register: (form: object) => Promise<object>,
  *   activatePatient: (form: object) => Promise<object>,
  *   logout: () => void,
+ *   refreshUser: () => Promise<void>,
  *   hasRole: (...roles: string[]) => boolean,
  * }}
  */
