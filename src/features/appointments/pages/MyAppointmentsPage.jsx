@@ -6,17 +6,20 @@ import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import EmptyState from '@/components/ui/EmptyState'
 import LoadingState from '@/components/ui/LoadingState'
+import Modal from '@/components/ui/Modal'
 import PageHeader from '@/components/ui/PageHeader'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Table, { Td, Th } from '@/components/ui/Table'
 import Tabs from '@/components/ui/Tabs'
+import Textarea from '@/components/ui/Textarea'
 import { APPOINTMENT_STATUS, APPOINTMENT_STATUS_LABELS } from '@/constants/appointmentStatus'
 import { ROUTES } from '@/constants/routes'
 import { parseClinicDate } from '@/utils/clinicTime'
-import { formatDayMonthYear, formatTime24 } from '@/utils/dateLabels'
+import { formatDayMonthYear, formatShortDate, formatTime24 } from '@/utils/dateLabels'
 import AppointmentCard from '../components/AppointmentCard'
+import { useCancelMyAppointment } from '../hooks/useCancelMyAppointment'
 import { appointmentsService } from '../services/appointmentsService'
-import { toDisplayAppointment } from '../utils/appointmentMapper'
+import { canPatientCancel, PATIENT_CANCEL_MIN_MINUTES, toDisplayAppointment } from '../utils/appointmentMapper'
 
 const HISTORY_FILTERS = [
   { value: 'ALL', label: 'Todos' },
@@ -31,12 +34,25 @@ function MyAppointmentsPage() {
   const location = useLocation()
   const [showCreated, setShowCreated] = useState(Boolean(location.state?.created))
   const [filter, setFilter] = useState('ALL')
-  // La hora se toma al cargar las citas (un render no debe leer el reloj); al volver a la pestaña se renueva
+  const [cancelledMessage, setCancelledMessage] = useState(null)
+  // Un render no debe leer el reloj: la hora se toma al cargar las citas y se renueva cada 30 segundos
   const [now, setNow] = useState(() => new Date())
   const [appointments, setAppointments] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
   const [reloadVersion, setReloadVersion] = useState(0)
+
+  const reload = () => setReloadVersion((version) => version + 1)
+  const cancellation = useCancelMyAppointment({
+    onCancelled: (item) => {
+      setShowCreated(false)
+      setCancelledMessage(`Su cita del ${formatShortDate(item.startsAt)} a las ${formatTime24(item.startsAt)} quedó cancelada.`)
+      reload()
+      // El aviso sale arriba: sin esto queda fuera de la vista si la página estaba desplazada
+      window.scrollTo(0, 0)
+    },
+    onConflict: reload,
+  })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -63,6 +79,12 @@ function MyAppointmentsPage() {
     return () => window.removeEventListener('focus', refresh)
   }, [])
 
+  // Oculta «Cancelar cita» al llegar al límite aunque la página quede abierta
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+
   // Próxima: abierta y que todavía no termina (compara instantes, no solo la fecha)
   const isUpcoming = (item) => UPCOMING_STATUSES.includes(item.status) && parseClinicDate(item.endsAt) > now
   const upcoming = appointments
@@ -77,7 +99,13 @@ function MyAppointmentsPage() {
     <PageContainer>
       {showCreated && (
         <Alert tone="success" title="Cita solicitada" onClose={() => setShowCreated(false)}>
-          Su cita quedó registrada en estado <strong>Pendiente</strong>.
+          Su cita quedó registrada en estado <strong>Pendiente</strong>. Le enviaremos la confirmación por correo.
+        </Alert>
+      )}
+
+      {cancelledMessage && (
+        <Alert tone="success" title="Cita cancelada" onClose={() => setCancelledMessage(null)}>
+          {cancelledMessage}
         </Alert>
       )}
 
@@ -116,10 +144,29 @@ function MyAppointmentsPage() {
                 />
               </Card>
             ) : (
-              upcoming.map((appointment) => <AppointmentCard key={appointment.id} appointment={appointment} />)
+              upcoming.map((appointment) => (
+                <AppointmentCard
+                  key={appointment.id}
+                  appointment={appointment}
+                  actions={canPatientCancel(appointment, now) && (
+                    <Button
+                      variant="danger-outline"
+                      size="sm"
+                      icon="x"
+                      onClick={() => {
+                        setCancelledMessage(null)
+                        cancellation.open(appointment)
+                      }}
+                    >
+                      Cancelar cita
+                    </Button>
+                  )}
+                />
+              ))
             )}
             <Alert tone="info">
-              ¿Necesita reprogramar o cancelar? Comuníquese con recepción al <strong>2222-0000</strong>.
+              Puede cancelar una cita hasta {PATIENT_CANCEL_MIN_MINUTES} minutos antes de su inicio. Para reprogramar,
+              comuníquese con recepción al <strong>2222-0000</strong>.
             </Alert>
           </section>
 
@@ -152,6 +199,45 @@ function MyAppointmentsPage() {
           </Card>
         </>
       )}
+
+      <Modal
+        open={Boolean(cancellation.appointment)}
+        onClose={cancellation.close}
+        title="Cancelar cita"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" disabled={cancellation.isSaving} onClick={cancellation.close}>
+              Volver
+            </Button>
+            <Button variant="danger" loading={cancellation.isSaving} onClick={cancellation.submit}>
+              Sí, cancelar cita
+            </Button>
+          </>
+        }
+      >
+        {cancellation.appointment && (
+          <p className="text-sm text-slate-700">
+            ¿Cancelar su cita de <strong>{cancellation.appointment.service.name}</strong> del{' '}
+            {formatShortDate(cancellation.appointment.startsAt)} a las {formatTime24(cancellation.appointment.startsAt)}?
+            El espacio quedará libre para otro paciente.
+          </p>
+        )}
+        <Textarea
+          label="Motivo de cancelación *"
+          className="mt-4"
+          rows={3}
+          maxLength={500}
+          value={cancellation.reason}
+          error={cancellation.reasonError}
+          onChange={(event) => cancellation.changeReason(event.target.value)}
+        />
+        {cancellation.error && (
+          <Alert tone="error" title="No se pudo cancelar la cita" className="mt-4">
+            {cancellation.error}
+          </Alert>
+        )}
+      </Modal>
     </PageContainer>
   )
 }
