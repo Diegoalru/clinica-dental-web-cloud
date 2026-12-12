@@ -3,6 +3,7 @@ export const ROUTES = Object.freeze({
   HOME: '/',
   LOGIN: '/login',
   REGISTER: '/registro',
+  ACTIVATE_PATIENT: '/activar-cuenta',
   DASHBOARD: '/inicio',
   FORBIDDEN: '/acceso-denegado',
   PROFILE: '/perfil',

@@ -4,6 +4,7 @@ import { AREA_ROLES } from '@/constants/routeAccess'
 import { ROUTES } from '@/constants/routes'
 import LoginPage from '@/features/auth/pages/LoginPage'
 import RegisterPage from '@/features/auth/pages/RegisterPage'
+import ActivatePatientPage from '@/features/auth/pages/ActivatePatientPage'
 import AuthLayout from '@/layouts/AuthLayout'
 import MainLayout from '@/layouts/MainLayout'
 import Dashboard from '@/pages/Dashboard'
@@ -50,6 +51,7 @@ export const routes = [
             children: [
               { path: ROUTES.LOGIN, element: <LoginPage /> },
               { path: ROUTES.REGISTER, element: <RegisterPage /> },
+              { path: ROUTES.ACTIVATE_PATIENT, element: <ActivatePatientPage /> },
             ],
           },
         ],
