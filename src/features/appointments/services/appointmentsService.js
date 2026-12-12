@@ -66,6 +66,11 @@ export const appointmentsService = {
     return appointmentsApi.patch(`/${id}/status`, { status: 'CANCELLED', remarks })
   },
 
+  /** PATCH /appointments/:id/status { status: 'IN_PROGRESS' } */
+  startAttention(id) {
+    return appointmentsApi.patch(`/${id}/status`, { status: 'IN_PROGRESS' })
+  },
+
   /** PATCH /appointments/:id/status { status: 'NO_SHOW' } */
   markNoShow(id) {
     return appointmentsApi.patch(`/${id}/status`, { status: 'NO_SHOW' })

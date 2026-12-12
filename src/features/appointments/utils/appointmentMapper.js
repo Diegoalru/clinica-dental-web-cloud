@@ -30,6 +30,8 @@ export function toAppointmentDetail(item) {
       identification: item.patientIdentification,
       phone: item.patientPhone,
       email: item.patientEmail,
+      birthDate: item.patientBirthDate,
+      emergencyContact: item.patientEmergencyContact,
     },
     logs: item.logs ?? [],
     notifications: item.notifications ?? [],
