@@ -1,6 +1,6 @@
 # Despliegue del frontend: en cada push a main compila la SPA con la URL del API de producción y la publica en
-# Cloudflare Pages (plan gratuito). Se salta hasta que exista la variable API_BASE_URL del repositorio; los pasos
-# para crear el proyecto están en infra/README.md del repositorio del API.
+# Azure Static Web Apps. Se salta hasta que exista la variable API_BASE_URL del repositorio; los pasos para crear
+# los recursos están en infra/azure/README.md del repositorio del API.
 name: Despliegue
 
 on:
@@ -18,13 +18,12 @@ concurrency:
 
 jobs:
   deploy:
-    name: Desplegar en Cloudflare Pages
+    name: Desplegar en Azure Static Web Apps
     if: vars.API_BASE_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
       name: production
-      url: https://${{ vars.CLOUDFLARE_PROJECT_NAME }}.pages.dev
     steps:
       - uses: actions/checkout@v5
 
@@ -43,22 +42,21 @@ jobs:
           API_TIMEOUT: ${{ vars.API_TIMEOUT || '15000' }}
         run: npm run build
 
-      - name: Verificar la configuración de Cloudflare
+      - name: Verificar el token de Static Web Apps
         env:
-          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROJECT: ${{ vars.CLOUDFLARE_PROJECT_NAME }}
+          TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
         run: |
-          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ] || [ -z "$PROJECT" ]; then
-            echo "::error::Faltan CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID o CLOUDFLARE_PROJECT_NAME (ver infra/README.md del API)"
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Falta el secreto AZURE_STATIC_WEB_APPS_API_TOKEN (ver infra/azure/README.md del API)"
             exit 1
           fi
 
-      # Sube la carpeta dist ya compilada; _headers (de public/) va dentro. Sin 404.html, Cloudflare Pages responde
-      # index.html en las rutas del cliente (/inicio, /citas...), así recargar no da 404
-      - name: Publicar en Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+      # Sube la carpeta dist ya compilada; staticwebapp.config.json (de public/) va dentro
+      - name: Publicar en Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME }} --branch=main
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: dist
+          skip_app_build: true
+          skip_api_build: true
