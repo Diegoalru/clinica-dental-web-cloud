@@ -19,6 +19,10 @@ ENV API_BASE_URL=$API_BASE_URL \
 RUN test -n "$API_BASE_URL" || { echo "Falta el build-arg API_BASE_URL (ej.: http://localhost:5125/api/v1)"; exit 1; }
 RUN npm run build
 
+# La CSP de nginx solo permite llamar al API con el que se compiló: "http://localhost:5125/api/v1" → "http://localhost:5125"
+RUN API_ORIGIN=$(echo "$API_BASE_URL" | sed -nE 's#^(https?://[^/]+).*#\1#p') && \
+    sed -i "s#__API_ORIGIN__#$API_ORIGIN#" nginx.conf
+
 # --- Etapa 2: servidor estático ---
 # nginx sin root (usuario 101), escuchando en el puerto 8080. La variante slim no trae módulos extra (njs,
 # geoip...) que una SPA no necesita: la imagen queda en unos 21 MB
@@ -27,6 +31,6 @@ LABEL org.opencontainers.image.title="clinica-dental-web" \
       org.opencontainers.image.description="Frontend (SPA) del sistema de citas para consultorios dentales" \
       org.opencontainers.image.source="https://github.com/Diegoalru/clinica-dental-web-cloud"
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080

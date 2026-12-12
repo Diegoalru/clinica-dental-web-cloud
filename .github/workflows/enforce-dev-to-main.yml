@@ -1,0 +1,22 @@
+# Solo se publica a producción desde dev: un PR hacia main que venga de otra rama falla.
+name: Enforce dev → main
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check-source-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Solo se permite mergear desde dev
+        if: github.head_ref != 'dev'
+        # El nombre de la rama lo elige quien abre el PR: va como variable y no dentro del script
+        env:
+          SOURCE_BRANCH: ${{ github.head_ref }}
+        run: |
+          echo "::error::Los PRs hacia main solo pueden venir de 'dev' (este viene de '$SOURCE_BRANCH')."
+          exit 1
