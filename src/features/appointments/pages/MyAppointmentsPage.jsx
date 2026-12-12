@@ -77,7 +77,7 @@ function MyAppointmentsPage() {
     <PageContainer>
       {showCreated && (
         <Alert tone="success" title="Cita solicitada" onClose={() => setShowCreated(false)}>
-          Su cita quedó registrada en estado <strong>Pendiente</strong>.
+          Su cita quedó registrada en estado <strong>Pendiente</strong>. Le enviaremos la confirmación por correo.
         </Alert>
       )}
 

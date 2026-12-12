@@ -1,6 +1,7 @@
 // Adapta el reporte de citas del API (GET /reports/appointments) para la página de reportes.
 // Las extensiones .js en los imports permiten probar este archivo con `node --test`.
 import { APPOINTMENT_STATUS, APPOINTMENT_STATUS_LABELS } from '../../../constants/appointmentStatus.js'
+import { MONTH_SHORT } from '../../../utils/dateLabels.js'
 
 /** Mayor período que acepta el API, en días. */
 export const MAX_PERIOD_DAYS = 366
@@ -11,9 +12,6 @@ const MAX_YEAR = 2100
 
 /** Cómo agrupa el API la serie del gráfico: por semana (hasta 92 días) o por mes. */
 export const REPORT_GRANULARITY = Object.freeze({ WEEK: 'WEEK', MONTH: 'MONTH' })
-
-// Igual que MONTH_SHORT de utils/dateLabels.js, que no se puede cargar con `node --test` (importa sin extensión)
-const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 const DAY_MS = 86_400_000
 

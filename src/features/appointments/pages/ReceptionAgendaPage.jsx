@@ -16,6 +16,7 @@ import { ROUTES, receptionAppointmentRoute } from '@/constants/routes'
 import { dentistsService } from '@/features/dentists/services/dentistsService'
 import { todayInClinic } from '@/utils/clinicTime'
 import { addDays, formatIsoDateLong, formatTime24 } from '@/utils/dateLabels'
+import { maskEmail } from '@/utils/privacy'
 import AgendaGrid from '../components/AgendaGrid'
 import { appointmentsService } from '../services/appointmentsService'
 import { toDisplayAppointment } from '../utils/appointmentMapper'
@@ -91,6 +92,9 @@ function ReceptionAgendaPage() {
       {showCreated && (
         <Alert tone="success" title="Cita agendada" onClose={() => setShowCreated(false)}>
           La cita #{state.createdId} quedó registrada en estado Pendiente.
+          {state.patientEmail !== undefined && (state.patientEmail
+            ? ` Se enviará la confirmación a ${maskEmail(state.patientEmail)}.`
+            : ' El paciente no tiene correo: no se enviará confirmación.')}
         </Alert>
       )}
       <PageHeader

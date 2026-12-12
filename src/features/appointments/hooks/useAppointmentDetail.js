@@ -13,6 +13,7 @@ export function useAppointmentDetail(id) {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [isReloading, setIsReloading] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -54,6 +55,19 @@ export function useAppointmentDetail(id) {
     }
   }, [])
 
+  // Vuelve a leer la cita: los correos salen en segundo plano y así se ve si ya se enviaron
+  const reload = useCallback(async () => {
+    setIsReloading(true)
+    setError(null)
+    try {
+      setAppointment(toAppointmentDetail(await appointmentsService.get(id)))
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setIsReloading(false)
+    }
+  }, [id])
+
   return {
     appointment,
     history,
@@ -61,6 +75,8 @@ export function useAppointmentDetail(id) {
     notFound,
     error,
     isSaving,
+    isReloading,
+    reload,
     clearError: () => setError(null),
     setExternalError: setError,
     confirm: () => changeStatus(() => appointmentsService.confirm(id)),

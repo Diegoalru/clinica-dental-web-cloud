@@ -147,7 +147,8 @@ export function useReceptionBooking() {
         date,
         time,
       })
-      navigate(ROUTES.RECEPTION_AGENDA, { state: { createdId: created.id, date } })
+      // La agenda avisa a qué correo sale la confirmación (null: el paciente no tiene correo)
+      navigate(ROUTES.RECEPTION_AGENDA, { state: { createdId: created.id, date, patientEmail: patient.email ?? null } })
     } catch (failure) {
       setError(failure.isConflict ? 'Ese horario acaba de ocuparse. Elija otro espacio.' : failure.message)
       if (failure.isConflict) {
