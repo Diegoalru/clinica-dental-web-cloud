@@ -3,7 +3,8 @@ import { ApiService } from '@/api'
 const dentistsApi = new ApiService('/dentists')
 
 /**
- * Llamadas al API de odontólogos. `list` la usa cualquier rol, `me` el odontólogo y el resto el administrador.
+ * Llamadas al API de odontólogos. `list` la usa cualquier rol, `me` y `myPatients` el odontólogo y el resto el
+ * administrador.
  * Para crear un odontólogo se usa usersService.create con el rol DENTIST.
  *
  * Las que cambian la ficha devuelven la ficha completa, igual que `get`:
@@ -28,9 +29,18 @@ export const dentistsService = {
     return dentistsApi.get(`/${id}`, config)
   },
 
-  /** GET /dentists/me (el odontólogo con sesión; user.dentistId) */
+  /** GET /dentists/me (el odontólogo con sesión) → su ficha con { services, schedules, blocks }. */
   me(config) {
     return dentistsApi.get('/me', config)
+  },
+
+  /**
+   * GET /dentists/me/patients?search= → pacientes con alguna cita con el odontólogo con sesión:
+   * [{ id, fullName, identification, phone, completedCount, lastVisit, nextAppointment }]. Las dos últimas son
+   * { appointmentId, startsAt, serviceName, status } o null.
+   */
+  myPatients(params, config) {
+    return dentistsApi.get('/me/patients', { params, ...config })
   },
 
   /** PUT /dentists/:id { specialtyId, licenseNumber }. 409 si otro odontólogo ya tiene ese colegiado. */

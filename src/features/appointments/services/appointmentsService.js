@@ -3,10 +3,7 @@ import { toApiDateTime } from '@/utils/clinicTime'
 
 const appointmentsApi = new ApiService('/appointments')
 
-/**
- * Llamadas al API de citas. Los flujos de reserva de paciente y personal usan los endpoints reales;
- * otras vistas del módulo todavía tienen datos de maqueta.
- */
+/** Llamadas al API de citas. */
 export const appointmentsService = {
   /** GET /appointments?from=&to=&dentistId=&patientId=&status= */
   list(params, config) {
@@ -64,6 +61,11 @@ export const appointmentsService = {
   /** PATCH /appointments/:id/status { status: 'CANCELLED', remarks } */
   cancel(id, remarks) {
     return appointmentsApi.patch(`/${id}/status`, { status: 'CANCELLED', remarks })
+  },
+
+  /** PATCH /appointments/:id/status { status: 'IN_PROGRESS' } */
+  startAttention(id) {
+    return appointmentsApi.patch(`/${id}/status`, { status: 'IN_PROGRESS' })
   },
 
   /** PATCH /appointments/:id/status { status: 'NO_SHOW' } */
