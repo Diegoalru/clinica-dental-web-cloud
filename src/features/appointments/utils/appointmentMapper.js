@@ -1,3 +1,4 @@
+import { APPOINTMENT_STATUS } from '../../../constants/appointmentStatus.js'
 import { parseClinicDate, toClinicIsoDate } from '../../../utils/clinicTime.js'
 
 const minutesBetween = (start, end) => Math.round((parseClinicDate(end) - parseClinicDate(start)) / 60000)
@@ -41,4 +42,15 @@ export function toAppointmentDetail(item) {
 /** Una cita ya empezó si su hora de inicio no está en el futuro. Compara instantes: no depende de la zona. */
 export function hasStarted(appointment, now = new Date()) {
   return parseClinicDate(appointment.startsAt) <= now
+}
+
+/** Minutos de anticipación con los que el paciente todavía puede cancelar desde el portal. */
+export const PATIENT_CANCEL_MIN_MINUTES = 5
+
+const CANCELLABLE_STATUSES = [APPOINTMENT_STATUS.PENDING, APPOINTMENT_STATUS.CONFIRMED]
+
+/** El paciente puede cancelar una cita pendiente o confirmada si faltan al menos 5 minutos para su inicio. */
+export function canPatientCancel(appointment, now = new Date()) {
+  const remaining = parseClinicDate(appointment.startsAt) - now
+  return CANCELLABLE_STATUSES.includes(appointment.status) && remaining >= PATIENT_CANCEL_MIN_MINUTES * 60_000
 }

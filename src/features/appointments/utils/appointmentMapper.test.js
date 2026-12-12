@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { hasStarted, toAppointmentDetail, toDisplayAppointment } from './appointmentMapper.js'
+import { canPatientCancel, hasStarted, toAppointmentDetail, toDisplayAppointment } from './appointmentMapper.js'
 
 const response = {
   id: 30,
@@ -66,4 +66,29 @@ test('hasStarted compara instantes, sin importar el desfase con que llegue la ho
   assert.equal(hasStarted({ startsAt: '2026-11-16T08:29:00-06:00' }, now), true)
   assert.equal(hasStarted({ startsAt: '2026-11-16T08:45:00-06:00' }, now), false)
   assert.equal(hasStarted({ startsAt: '2026-11-16T14:45:00Z' }, now), false)
+})
+
+test('el paciente puede cancelar hasta 5 minutos antes del inicio, ni un segundo después', () => {
+  const appointment = { status: 'CONFIRMED', startsAt: '2026-11-16T08:30:00-06:00' }
+  assert.equal(canPatientCancel(appointment, new Date('2026-11-16T14:00:00Z')), true)
+  assert.equal(canPatientCancel(appointment, new Date('2026-11-16T14:25:00Z')), true) // faltan 5:00
+  assert.equal(canPatientCancel(appointment, new Date('2026-11-16T14:25:01Z')), false) // faltan 4:59
+  assert.equal(canPatientCancel(appointment, new Date('2026-11-16T14:30:00Z')), false)
+  assert.equal(canPatientCancel(appointment, new Date('2026-11-16T15:00:00Z')), false)
+})
+
+test('la regla de los 5 minutos no depende del desfase con que llegue la hora', () => {
+  const now = new Date('2026-11-16T14:25:00Z') // 08:25 en Costa Rica
+  for (const startsAt of ['2026-11-16T08:30:00-06:00', '2026-11-16T14:30:00Z', '2026-11-16T08:30:00']) {
+    assert.equal(canPatientCancel({ status: 'PENDING', startsAt }, now), true)
+  }
+  assert.equal(canPatientCancel({ status: 'PENDING', startsAt: '2026-11-16T08:29:00' }, now), false)
+})
+
+test('el paciente solo puede cancelar citas pendientes o confirmadas', () => {
+  const now = new Date('2026-11-16T12:00:00Z')
+  const can = (status) => canPatientCancel({ status, startsAt: '2026-11-16T08:30:00-06:00' }, now)
+  assert.equal(can('PENDING'), true)
+  assert.equal(can('CONFIRMED'), true)
+  for (const status of ['IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW']) assert.equal(can(status), false)
 })

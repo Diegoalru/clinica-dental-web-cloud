@@ -1,6 +1,5 @@
 import PageContainer from '@/components/common/PageContainer'
 import Alert from '@/components/ui/Alert'
-import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import PageHeader from '@/components/ui/PageHeader'
 import StatusBadge from '@/components/ui/StatusBadge'
@@ -46,15 +45,7 @@ function PatientProfilePage() {
       {error && <Alert tone="error" title="No se pudieron cargar sus datos">{error}</Alert>}
 
       {patient && (
-        <Card
-          title="Datos del paciente"
-          description="Para corregir sus datos, comuníquese con recepción."
-          actions={
-            <Button variant="secondary" size="sm" icon="edit" disabled title="Disponible próximamente">
-              Editar
-            </Button>
-          }
-        >
+        <Card title="Datos del paciente">
           <dl className="grid gap-5 sm:grid-cols-2">
             <Field label="Identificación" value={patient.identification} />
             <Field label="Fecha de nacimiento" value={patient.birthDate ? formatClinicDate(patient.birthDate) : null} />
@@ -69,9 +60,11 @@ function PatientProfilePage() {
         </Card>
       )}
 
-      <Alert tone="info">
-        El cambio de contraseña y la edición de datos desde el portal estarán disponibles en una próxima versión.
-      </Alert>
+      {user.role === ROLES.PATIENT && (
+        <Alert tone="info">
+          Para actualizar sus datos personales o de contacto, comuníquese con recepción al <strong>2222-0000</strong>.
+        </Alert>
+      )}
     </PageContainer>
   )
 }

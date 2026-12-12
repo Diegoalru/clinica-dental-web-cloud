@@ -2,8 +2,8 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import { formatDuration } from '@/utils/formatCurrency'
 import { formatShortDate, formatTime24 } from '@/utils/dateLabels'
 
-/** Tarjeta de una cita próxima del paciente. */
-function AppointmentCard({ appointment }) {
+/** Tarjeta de una cita próxima del paciente. `actions` son los botones opcionales de la cita. */
+function AppointmentCard({ appointment, actions }) {
   const { id, startsAt, status, service, dentist } = appointment
   return (
     <article className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
@@ -24,7 +24,7 @@ function AppointmentCard({ appointment }) {
         </p>
         <p className="text-sm text-slate-500">{dentist.displayName}</p>
       </div>
-
+      {actions && <div className="flex w-full justify-end sm:w-auto">{actions}</div>}
     </article>
   )
 }
