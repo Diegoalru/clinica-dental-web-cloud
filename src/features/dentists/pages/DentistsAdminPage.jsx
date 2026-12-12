@@ -13,11 +13,12 @@ import { servicesService } from '@/features/services/services/servicesService'
 import UserFormModal from '@/features/users/components/UserFormModal'
 import { useReloadableList } from '@/hooks/useReloadableList'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
+import { personInitial } from '@/utils/personName'
 import ConfirmModal from '../components/ConfirmModal'
 import DentistEditor from '../components/DentistEditor'
 import { useDentistDetail } from '../hooks/useDentistDetail'
 import { dentistsService } from '../services/dentistsService'
-import { dentistInitial, filterDentists, overallStatus } from '../utils/dentistMapper'
+import { filterDentists, overallStatus } from '../utils/dentistMapper'
 
 /** Odontólogos (administración): lista a la izquierda y editor del seleccionado a la derecha. */
 function DentistsAdminPage() {
@@ -137,7 +138,7 @@ function DentistsAdminPage() {
                         aria-hidden="true"
                         className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}`}
                       >
-                        {dentistInitial(dentist.fullName)}
+                        {personInitial(dentist.fullName)}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-slate-900">{dentist.fullName}</span>

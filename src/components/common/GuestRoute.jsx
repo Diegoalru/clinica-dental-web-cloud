@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import LoadingState from '@/components/ui/LoadingState'
 import { resolvePostLoginDestination } from '@/constants/routeAccess'
 import { useAuth } from '@/hooks/useAuth'
+import SessionError from './SessionError'
 
 /**
  * Ruta solo para visitantes (login y registro): quien ya tiene sesión sale de aquí.
@@ -12,11 +13,15 @@ import { useAuth } from '@/hooks/useAuth'
  * (cerró sesión en esa pestaña) o la portada (botón "Agendar cita", que es solo para pacientes).
  */
 function GuestRoute() {
-  const { isAuthenticated, isLoading, user } = useAuth()
+  const { isAuthenticated, isLoading, sessionError, user } = useAuth()
   const location = useLocation()
 
   if (isLoading) {
     return <LoadingState />
+  }
+
+  if (sessionError) {
+    return <SessionError />
   }
 
   if (isAuthenticated) {

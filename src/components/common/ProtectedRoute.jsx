@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import LoadingState from '@/components/ui/LoadingState'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
+import SessionError from './SessionError'
 
 /**
  * Ruta que exige sesión. Se usa como ruta padre en el router:
@@ -12,11 +13,15 @@ import { useAuth } from '@/hooks/useAuth'
  * Es comodidad para el usuario, no seguridad: quien autoriza de verdad es el API en cada solicitud.
  */
 function ProtectedRoute({ roles }) {
-  const { isAuthenticated, isLoading, hasRole } = useAuth()
+  const { isAuthenticated, isLoading, sessionError, hasRole } = useAuth()
   const location = useLocation()
 
   if (isLoading) {
     return <LoadingState />
+  }
+
+  if (sessionError) {
+    return <SessionError />
   }
 
   if (!isAuthenticated) {

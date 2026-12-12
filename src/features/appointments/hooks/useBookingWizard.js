@@ -9,6 +9,7 @@ import { addMinutes } from '@/utils/dateLabels'
 import { appointmentsService } from '../services/appointmentsService'
 
 export const BOOKING_STEPS = ['Servicio', 'Odontólogo', 'Fecha y hora', 'Confirmar']
+const TIME_STEP = 3
 
 export function useBookingWizard() {
   const navigate = useNavigate()
@@ -26,7 +27,17 @@ export function useBookingWizard() {
   const [isLoadingDentists, setIsLoadingDentists] = useState(false)
   const [isLoadingSlots, setIsLoadingSlots] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Cada error se muestra donde se resuelve: los de carga arriba, el choque de horario junto a los espacios y los
+  // demás al guardar, junto al botón
   const [error, setError] = useState(null)
+  const [conflictError, setConflictError] = useState(null)
+  const [submitError, setSubmitError] = useState(null)
+
+  const clearErrors = () => {
+    setError(null)
+    setConflictError(null)
+    setSubmitError(null)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -86,7 +97,7 @@ export function useBookingWizard() {
     setDentists([])
     setSlots([])
     setTime(null)
-    setError(null)
+    clearErrors()
     setIsLoadingDentists(true)
   }
 
@@ -95,7 +106,7 @@ export function useBookingWizard() {
     setDentistId(id)
     setSlots([])
     setTime(null)
-    setError(null)
+    clearErrors()
     setIsLoadingSlots(true)
   }
 
@@ -104,8 +115,13 @@ export function useBookingWizard() {
     setDate(iso)
     setSlots([])
     setTime(null)
-    setError(null)
+    clearErrors()
     setIsLoadingSlots(true)
+  }
+
+  const selectTime = (value) => {
+    setTime(value)
+    clearErrors()
   }
 
   const canContinue = {
@@ -118,13 +134,17 @@ export function useBookingWizard() {
   const confirm = async () => {
     if (!user?.patientId || !serviceId || !dentistId || !time || isSubmitting) return
     setIsSubmitting(true)
-    setError(null)
+    clearErrors()
     try {
       await appointmentsService.create({ patientId: user.patientId, dentistId, serviceId, date, time })
       navigate(ROUTES.PATIENT_APPOINTMENTS, { state: { created: true } })
     } catch (failure) {
-      setError(failure.isConflict ? 'Ese horario acaba de ocuparse. Elija otro espacio.' : failure.message)
-      if (failure.isConflict) {
+      if (!failure.isConflict) {
+        setSubmitError(failure.message)
+      } else {
+        setConflictError('Ese horario acaba de ocuparse. Elija otro espacio.')
+        // En móvil solo se ve un paso a la vez: se vuelve al de la hora
+        setStep(TIME_STEP)
         setTime(null)
         setSlots([])
         setIsLoadingSlots(true)
@@ -153,10 +173,12 @@ export function useBookingWizard() {
     isLoadingSlots,
     isSubmitting,
     error,
+    conflictError,
+    submitError,
     selectService,
     selectDentist,
     selectDate,
-    selectTime: setTime,
+    selectTime,
     next: () => setStep((current) => Math.min(current + 1, BOOKING_STEPS.length)),
     back: () => setStep((current) => Math.max(current - 1, 1)),
     goTo: setStep,
