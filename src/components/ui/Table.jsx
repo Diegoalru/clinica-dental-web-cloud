@@ -5,11 +5,13 @@
  *     <thead><tr><Th>Nombre</Th><Th align="right">Precio</Th></tr></thead>
  *     <tbody><tr><Td>…</Td></tr></tbody>
  *   </Table>
+ *
+ * Con `compact` no tiene ancho mínimo: para tablas de pocas columnas, que caben sin scroll en un teléfono.
  */
-function Table({ className = '', children, ...props }) {
+function Table({ compact = false, className = '', children, ...props }) {
   return (
     <div className={`overflow-x-auto ${className}`}>
-      <table className="w-full min-w-[560px] text-left text-sm" {...props}>
+      <table className={`w-full text-left text-sm ${compact ? '' : 'min-w-[560px]'}`} {...props}>
         {children}
       </table>
     </div>

@@ -143,10 +143,7 @@ function DentistAgendaPage() {
                       )}
                       <p className="font-semibold text-slate-900">{entry.item.patient.fullName}</p>
                     </div>
-                    <p className="text-sm text-slate-600">
-                      {entry.item.service.name}
-                      {entry.item.notes && <span className="text-slate-400"> · {entry.item.notes}</span>}
-                    </p>
+                    <p className="text-sm text-slate-600">{entry.item.service.name}</p>
                   </div>
                   <StatusBadge status={entry.item.status} />
                   {attentionActionLabel(entry.item.status) && (

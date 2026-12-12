@@ -1,7 +1,7 @@
 // Búsqueda en la lista de odontólogos, borrador del editor, cuerpos para el API y textos que dependen de los datos.
 // Las extensiones .js en los imports permiten probar este archivo con `node --test`.
 import { ENTITY_STATUS } from '../../../constants/appointmentStatus.js'
-import { toApiDateTime } from '../../../utils/clinicTime.js'
+import { parseClinicDate, toApiDateTime } from '../../../utils/clinicTime.js'
 
 /** Secciones del editor que se guardan con "Guardar", en el orden en que se envían. */
 export const SECTION = Object.freeze({ PROFILE: 'profile', SERVICES: 'services', SCHEDULES: 'schedules' })
@@ -115,6 +115,20 @@ export function toBlockBody(values) {
 /** Agrega el bloqueo recién creado sin perder el orden por inicio. El API los manda todos con el mismo desfase. */
 export function insertBlock(blocks, block) {
   return [...blocks, block].sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+}
+
+// ---------- Mi horario ----------
+
+/**
+ * Adapta GET /dentists/me para "Mi horario": solo los bloqueos que no han terminado (el API manda también los de los
+ * últimos días, para la agenda) y un id por tramo, que el API no trae y la tabla usa como clave.
+ */
+export function toMySchedule(dentist, now = new Date()) {
+  return {
+    ...dentist,
+    schedules: dentist.schedules.map((period) => ({ ...period, id: `${period.dayOfWeek}-${period.startTime}` })),
+    blocks: dentist.blocks.filter((block) => parseClinicDate(block.endsAt) > now),
+  }
 }
 
 // ---------- Textos ----------
