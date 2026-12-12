@@ -30,6 +30,16 @@ export const authService = {
     })
   },
 
+  /** POST /auth/activate-patient. Consume la invitación y crea la cuenta. */
+  activatePatient(form) {
+    return authApi.post('/activate-patient', {
+      token: form.token,
+      email: form.email.trim(),
+      password: form.password,
+      acceptsDataConsent: form.acceptsDataConsent === true,
+    })
+  },
+
   /** GET /auth/me. Devuelve el usuario del token guardado; 401 si ya no es válido. */
   me(config) {
     return authApi.get('/me', config)

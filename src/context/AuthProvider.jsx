@@ -66,6 +66,11 @@ export function AuthProvider({ children }) {
     [startSession],
   )
 
+  const activatePatient = useCallback(
+    async (form) => startSession(await authService.activatePatient(form)),
+    [startSession],
+  )
+
   // El API no guarda sesiones (JWT sin estado): cerrar sesión es olvidar el token
   const logout = useCallback(() => {
     tokenStorage.clear()
@@ -89,11 +94,12 @@ export function AuthProvider({ children }) {
       sessionExpired,
       login,
       register,
+      activatePatient,
       logout,
       refreshUser,
       hasRole,
     }),
-    [user, isLoading, sessionExpired, login, register, logout, refreshUser, hasRole],
+    [user, isLoading, sessionExpired, login, register, activatePatient, logout, refreshUser, hasRole],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

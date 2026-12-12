@@ -52,6 +52,7 @@ describe('resolvePostLoginDestination', () => {
     assert.equal(resolvePostLoginDestination(undefined, 'PATIENT'), '/inicio')
     assert.equal(resolvePostLoginDestination('/acceso-denegado', 'PATIENT'), '/inicio')
     assert.equal(resolvePostLoginDestination('/login', 'PATIENT'), '/inicio')
+    assert.equal(resolvePostLoginDestination('/activar-cuenta', 'PATIENT'), '/inicio')
     assert.equal(resolvePostLoginDestination('https://otro-sitio.example', 'PATIENT'), '/inicio')
   })
 })
