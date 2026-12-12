@@ -1,5 +1,5 @@
 # Integración continua del frontend: en cada PR y en cada push a dev o main corre lint, pruebas y build,
-# y verifica que la imagen Docker se construya. No publica nada.
+# y verifica que la imagen Docker se construya y pese menos de 200 MB. No publica nada.
 name: CI
 
 on:
@@ -61,8 +61,26 @@ jobs:
         with:
           context: .
           push: false
+          load: true # deja la imagen en el runner para poder medirla
+          tags: clinica-dental-web:ci
           build-args: |
             API_BASE_URL=${{ env.API_BASE_URL }}
             API_TIMEOUT=${{ env.API_TIMEOUT }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # El enunciado pide menos de 200 MB. Se suman las capas sin comprimir: según la versión de Docker,
+      # "docker images" e "inspect" muestran otra cifra (comprimida o contada dos veces)
+      - name: Verificar que la imagen pese menos de 200 MB
+        run: |
+          set -euo pipefail
+          size=$(docker history --human=false --format '{{.Size}}' clinica-dental-web:ci | awk '{ s += $1 } END { printf "%d", s }')
+          echo "Tamaño de la imagen: $((size / 1000000)) MB"
+          if [ "$size" -le 0 ]; then
+            echo "::error::No se pudo medir la imagen"
+            exit 1
+          fi
+          if [ "$size" -ge 200000000 ]; then
+            echo "::error::La imagen pesa $((size / 1000000)) MB y el límite es 200 MB"
+            exit 1
+          fi
