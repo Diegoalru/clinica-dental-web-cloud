@@ -7,6 +7,7 @@ import { NAV_BY_ROLE, ROLE_TONES } from '@/constants/navigation'
 import { ROLE_LABELS } from '@/constants/roles'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
+import { personInitial } from '@/utils/personName'
 
 const navLinkClasses = ({ isActive }) =>
   `inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium transition-colors ${
@@ -18,15 +19,24 @@ const mobileLinkClasses = ({ isActive }) =>
     isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100'
   }`
 
+// Desde qué ancho cabe el menú completo en el encabezado; por debajo se usa el desplegable. El del administrador, con
+// siete enlaces, necesita más espacio. max-*:hidden y no hidden: Button ya trae inline-flex y le ganaría
+const HEADER_CLASSES = {
+  regular: { nav: 'hidden md:flex', logout: 'max-md:hidden', toggle: 'md:hidden', menu: 'md:hidden' },
+  wide: { nav: 'hidden xl:flex', logout: 'max-xl:hidden', toggle: 'xl:hidden', menu: 'xl:hidden' },
+}
+const MAX_REGULAR_ITEMS = 4
+
 function MainLayout() {
-  const { user, isAuthenticated, isLoading, logout } = useAuth()
+  const { user, isAuthenticated, isLoading, sessionError, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
 
   // No hace falta navegar al cerrar sesión: en una página protegida ProtectedRoute envía al login,
   // y en una pública el usuario se queda donde estaba.
   const navItems = isAuthenticated ? (NAV_BY_ROLE[user.role] ?? []) : []
-  const initial = user?.fullName?.trim().charAt(0).toUpperCase() ?? ''
+  const header = navItems.length > MAX_REGULAR_ITEMS ? HEADER_CLASSES.wide : HEADER_CLASSES.regular
+  const initial = personInitial(user?.fullName)
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -39,11 +49,11 @@ function MainLayout() {
             <span className="text-base font-semibold tracking-tight">Clínica Dental</span>
           </Link>
 
-          {/* Mientras se comprueba la sesión no se muestra nada, para no enseñar "Iniciar sesión" por un instante */}
-          {!isLoading && (
+          {/* Mientras no se sepa si hay sesión no se muestra nada, para no enseñar "Iniciar sesión" a quien ya entró */}
+          {!isLoading && !sessionError && (
             <>
               {isAuthenticated && navItems.length > 0 && (
-                <nav aria-label="Principal" className="ml-4 hidden items-center gap-1 md:flex">
+                <nav aria-label="Principal" className={`ml-4 items-center gap-1 ${header.nav}`}>
                   {navItems.map((item) => (
                     <NavLink key={item.to} to={item.to} end className={navLinkClasses}>
                       {item.label}
@@ -57,7 +67,7 @@ function MainLayout() {
                   <>
                     <Link
                       to={ROUTES.DASHBOARD}
-                      className="hidden items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 hover:bg-slate-100 md:flex"
+                      className={`items-center gap-2.5 rounded-lg py-1 pr-2 pl-1 hover:bg-slate-100 ${header.nav}`}
                     >
                       <span
                         className="flex size-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800"
@@ -73,13 +83,13 @@ function MainLayout() {
                         </StatusBadge>
                       </span>
                     </Link>
-                    <Button variant="secondary" size="sm" icon="log-out" onClick={logout} className="hidden md:inline-flex">
+                    <Button variant="secondary" size="sm" icon="log-out" onClick={logout} className={header.logout}>
                       Cerrar sesión
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="md:hidden"
+                      className={header.toggle}
                       onClick={() => setMenuOpen((open) => !open)}
                       aria-expanded={menuOpen}
                       aria-controls="mobile-menu"
@@ -105,7 +115,7 @@ function MainLayout() {
 
         {/* Menú móvil */}
         {isAuthenticated && menuOpen && (
-          <div id="mobile-menu" className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
+          <div id="mobile-menu" className={`border-t border-slate-200 bg-white px-4 py-3 ${header.menu}`}>
             <Link to={ROUTES.DASHBOARD} onClick={closeMenu} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-slate-100">
               <span className="flex size-9 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">
                 {initial}

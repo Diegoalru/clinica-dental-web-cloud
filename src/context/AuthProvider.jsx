@@ -16,25 +16,40 @@ export function AuthProvider({ children }) {
   // Mientras se comprueba el token guardado no se sabe si hay sesión; las rutas protegidas esperan
   const [isLoading, setIsLoading] = useState(() => Boolean(tokenStorage.get()))
 
-  // Al cargar la página: si hay token guardado, se recupera el usuario
+  // true si hay token pero el API no pudo comprobarlo (sin red, tiempo agotado, 5xx): no es una sesión vencida
+  const [sessionError, setSessionError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  // Al cargar la página, y en cada reintento: si hay token guardado, se recupera el usuario
   useEffect(() => {
     if (!tokenStorage.get()) return
 
     const controller = new AbortController()
+    const { signal } = controller
 
     authService
-      .me({ signal: controller.signal })
-      .then(setUser)
-      .catch(() => {
-        // Si el token ya no sirve, el interceptor de httpClient ya lo borró.
-        // Si el API no respondió, el token se conserva y se reintenta en la próxima carga.
+      .me({ signal })
+      .then((data) => {
+        if (!signal.aborted) setUser(data)
+      })
+      .catch((failure) => {
+        if (signal.aborted) return
         setUser(null)
+        // Solo un 401 cierra la sesión, y de eso ya se encargó el interceptor de httpClient (borra el token y avisa).
+        // Con cualquier otro fallo el token se conserva y las rutas ofrecen reintentar.
+        setSessionError(!failure.isUnauthorized)
       })
       .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false)
+        if (!signal.aborted) setIsLoading(false)
       })
 
     return () => controller.abort()
+  }, [attempt])
+
+  const retrySession = useCallback(() => {
+    setSessionError(false)
+    setIsLoading(true)
+    setAttempt((value) => value + 1)
   }, [])
 
   // Si el API rechaza el token en cualquier solicitud posterior, se cierra la sesión en la interfaz
@@ -75,6 +90,7 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     tokenStorage.clear()
     setUser(null)
+    setSessionError(false)
   }, [])
 
   // Vuelve a pedir el usuario, por ejemplo después de editar la propia cuenta. Si la sesión cambió mientras respondía,
@@ -91,6 +107,8 @@ export function AuthProvider({ children }) {
       user,
       isAuthenticated: user !== null,
       isLoading,
+      sessionError,
+      retrySession,
       sessionExpired,
       login,
       register,
@@ -99,7 +117,8 @@ export function AuthProvider({ children }) {
       refreshUser,
       hasRole,
     }),
-    [user, isLoading, sessionExpired, login, register, activatePatient, logout, refreshUser, hasRole],
+    [user, isLoading, sessionError, retrySession, sessionExpired, login, register, activatePatient, logout, refreshUser,
+      hasRole],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

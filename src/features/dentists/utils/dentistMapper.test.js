@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   changedSections,
-  dentistInitial,
   describeMissingSetup,
   describeServiceOption,
   filterDentists,
@@ -45,12 +44,6 @@ test('filterDentists busca por nombre, especialidad o colegiado, sin mayúsculas
   assert.deepEqual(ids(filterDentists(list, ' 9003 ')), [3])
   assert.deepEqual(ids(filterDentists(list, '  ')), [1, 3])
   assert.deepEqual(ids(filterDentists(list, 'ortodoncia')), [])
-})
-
-test('dentistInitial no usa la D de "Dr." ni "Dra."', () => {
-  assert.equal(dentistInitial('Dra. Ana Mora'), 'A')
-  assert.equal(dentistInitial('Dr. Luis Rojas'), 'L')
-  assert.equal(dentistInitial('Drake Solís'), 'D')
 })
 
 test('overallStatus: activo solo con la ficha y la cuenta activas', () => {

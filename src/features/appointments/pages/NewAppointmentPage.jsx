@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import PageContainer from '@/components/common/PageContainer'
@@ -30,6 +31,13 @@ function StepTitle({ number, children }) {
 /** Nueva cita (recepción). */
 function NewAppointmentPage() {
   const booking = useReceptionBooking()
+  const errorRef = useRef(null)
+
+  useEffect(() => {
+    if (booking.error && !booking.isLoadingSlots) {
+      errorRef.current?.scrollIntoView({ block: 'center' })
+    }
+  }, [booking.error, booking.isLoadingSlots])
 
   return (
     <PageContainer>
@@ -39,7 +47,11 @@ function NewAppointmentPage() {
         description="Agende una cita para un paciente registrado."
       />
 
-      {booking.error && <Alert tone="error" title="No se pudo completar la reserva">{booking.error}</Alert>}
+      {booking.error && (
+        <div ref={errorRef} className="scroll-mt-20">
+          <Alert tone="error" title="No se pudo completar la reserva">{booking.error}</Alert>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">

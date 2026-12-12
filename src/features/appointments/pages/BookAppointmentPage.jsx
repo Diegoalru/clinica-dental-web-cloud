@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import Alert from '@/components/ui/Alert'
 import PageContainer from '@/components/common/PageContainer'
 import Button from '@/components/ui/Button'
@@ -6,6 +7,7 @@ import PageHeader from '@/components/ui/PageHeader'
 import Stepper from '@/components/ui/Stepper'
 import { formatCurrency, formatDuration } from '@/utils/formatCurrency'
 import { formatIsoDateShort } from '@/utils/dateLabels'
+import { personInitial } from '@/utils/personName'
 import BookingSummary from '../components/BookingSummary'
 import DatePicker from '../components/DatePicker'
 import OptionCard from '../components/OptionCard'
@@ -18,7 +20,14 @@ import { useBookingWizard } from '../hooks/useBookingWizard'
  */
 function BookAppointmentPage() {
   const wizard = useBookingWizard()
-  const { step, steps } = wizard
+  const { step, steps, conflictError, isLoadingSlots } = wizard
+  const conflictRef = useRef(null)
+
+  // El botón de confirmar queda lejos de los horarios: se lleva la vista al aviso y a los espacios actualizados.
+  // Se espera a que carguen: mientras tanto la página cambia de alto y el aviso se correría
+  useEffect(() => {
+    if (conflictError && !isLoadingSlots) conflictRef.current?.scrollIntoView({ block: 'start' })
+  }, [conflictError, isLoadingSlots])
 
   // En móvil solo el panel del paso actual es visible; en md+ todos
   const panel = (number) => (step === number ? '' : 'hidden md:block')
@@ -44,7 +53,7 @@ function BookAppointmentPage() {
         description="Elija el servicio, el odontólogo y un horario disponible."
       />
 
-      {wizard.error && <Alert tone="error" title="No se pudo completar la reserva">{wizard.error}</Alert>}
+      {wizard.error && <Alert tone="error" title="No se pudo cargar la información">{wizard.error}</Alert>}
 
       {/* Indicador de pasos: completo en escritorio, compacto en móvil */}
       <Card className="hidden md:block" padding={false}>
@@ -112,7 +121,7 @@ function BookAppointmentPage() {
                   onClick={() => wizard.selectDentist(dentist.id)}
                   title={dentist.displayName}
                   detail={dentist.specialty}
-                  initial={dentist.fullName.charAt(0)}
+                  initial={personInitial(dentist.fullName)}
                   round
                 />
               ))}
@@ -131,6 +140,12 @@ function BookAppointmentPage() {
             </p>
           ) : (
             <div className="space-y-6">
+              {conflictError && (
+                // scroll-mt: deja libre el encabezado fijo
+                <div ref={conflictRef} className="scroll-mt-24">
+                  <Alert tone="error" title="No se pudo completar la reserva">{conflictError}</Alert>
+                </div>
+              )}
               <div className="grid gap-6 md:grid-cols-2">
                 <DatePicker
                   value={wizard.date}
@@ -169,17 +184,22 @@ function BookAppointmentPage() {
         </Card>
       </div>
 
+      {wizard.submitError && (
+        <Alert tone="error" title="No se pudo completar la reserva">{wizard.submitError}</Alert>
+      )}
+
       {/* Paso 4 en móvil: solo el resumen. En escritorio el resumen siempre está abajo. */}
       <BookingSummary
         className={step === 4 ? '' : 'hidden md:block'}
         items={summaryItems}
         actions={
+          // En móvil confirma la barra de abajo. max-md:hidden y no hidden: Button ya trae inline-flex y le ganaría
           <Button
             icon="check"
             onClick={wizard.confirm}
             disabled={!wizard.time || wizard.isSubmitting}
             loading={wizard.isSubmitting}
-            className="hidden md:inline-flex"
+            className="max-md:hidden"
           >
             Confirmar cita
           </Button>

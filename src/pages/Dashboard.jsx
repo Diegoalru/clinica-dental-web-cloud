@@ -9,18 +9,18 @@ import { ROLE_LABELS } from '@/constants/roles'
 import { ROLES } from '@/constants/roles'
 import PatientNextAppointment from '@/features/appointments/components/PatientNextAppointment'
 import { useAuth } from '@/hooks/useAuth'
+import { firstName } from '@/utils/personName'
 
 // Página de inicio con sesión: hub con los accesos a los módulos del rol (lo que devuelve GET /auth/me).
 function Dashboard() {
   const { user } = useAuth()
   const items = NAV_BY_ROLE[user.role] ?? []
-  const firstName = user.fullName.trim().split(/\s+/)[0]
 
   return (
     <PageContainer>
       <PageHeader
         eyebrow="Inicio"
-        title={`Hola, ${firstName}`}
+        title={`Hola, ${firstName(user.fullName)}`}
         description="¿Qué desea hacer hoy? Estos son los módulos disponibles para su rol."
       />
 

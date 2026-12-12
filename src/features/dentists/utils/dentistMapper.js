@@ -33,11 +33,6 @@ export function filterDentists(dentists, query) {
   )
 }
 
-/** Inicial para el avatar, sin el "Dr." o "Dra." que suele venir en el nombre. */
-export function dentistInitial(fullName) {
-  return fullName.replace(/^dra?\.?\s+/i, '').charAt(0).toUpperCase()
-}
-
 /** Solo se ofrece para agendar si la ficha y la cuenta de acceso están activas. */
 export function overallStatus(dentist) {
   const active = dentist.status === ENTITY_STATUS.ACTIVE && dentist.accountStatus === ENTITY_STATUS.ACTIVE
