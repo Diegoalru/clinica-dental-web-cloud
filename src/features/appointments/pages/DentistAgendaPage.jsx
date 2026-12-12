@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import PageContainer from '@/components/common/PageContainer'
 import Alert from '@/components/ui/Alert'
+import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import EmptyState from '@/components/ui/EmptyState'
 import LoadingState from '@/components/ui/LoadingState'
@@ -9,6 +10,8 @@ import PageHeader from '@/components/ui/PageHeader'
 import Stat from '@/components/ui/Stat'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { APPOINTMENT_STATUS } from '@/constants/appointmentStatus'
+import { dentistAttentionRoute } from '@/constants/routes'
+import { attentionActionLabel } from '@/features/medical-records/utils/attention'
 import { formatDuration } from '@/utils/formatCurrency'
 import { parseClinicDate, todayInClinic } from '@/utils/clinicTime'
 import { addDays, formatIsoDateShort, formatTime24, formatTimeRange, isoWeekday } from '@/utils/dateLabels'
@@ -17,6 +20,7 @@ import { useDentistAgenda } from '../hooks/useDentistAgenda'
 import { hasStarted } from '../utils/appointmentMapper'
 
 const OPEN_STATUSES = [APPOINTMENT_STATUS.PENDING, APPOINTMENT_STATUS.CONFIRMED]
+const TO_ATTEND_STATUSES = [...OPEN_STATUSES, APPOINTMENT_STATUS.IN_PROGRESS]
 
 const minutesBetween = (start, end) => Math.round((parseClinicDate(end) - parseClinicDate(start)) / 60000)
 
@@ -31,7 +35,8 @@ const coversWholeDay = (block, date) =>
 function DentistAgendaPage() {
   const { state } = useLocation()
   const today = todayInClinic()
-  const [date, setDate] = useState(today)
+  // Al volver de una atención se abre el día de esa cita
+  const [date, setDate] = useState(state?.date ?? today)
   const [message, setMessage] = useState(state?.message ?? null)
   const [now] = useState(() => new Date())
   const { dentist, appointments: all, isLoading, error } = useDentistAgenda(date)
@@ -92,7 +97,7 @@ function DentistAgendaPage() {
         <Stat label="Citas hoy" value={dayItems.length} />
         <Stat label="Atendidas" value={count([APPOINTMENT_STATUS.COMPLETED])} tone="emerald" />
         <Stat label="No asistió" value={count([APPOINTMENT_STATUS.NO_SHOW])} tone="rose" />
-        <Stat label="Por atender" value={count(OPEN_STATUSES)} tone="sky" />
+        <Stat label="Por atender" value={count(TO_ATTEND_STATUSES)} tone="sky" />
       </div>
 
       <Card title="Citas del día" padding={false}>
@@ -144,6 +149,17 @@ function DentistAgendaPage() {
                     </p>
                   </div>
                   <StatusBadge status={entry.item.status} />
+                  {attentionActionLabel(entry.item.status) && (
+                    <Button
+                      as={Link}
+                      to={dentistAttentionRoute(entry.item.id)}
+                      variant={entry.item.status === APPOINTMENT_STATUS.COMPLETED ? 'ghost' : 'secondary'}
+                      size="sm"
+                      icon={entry.item.status === APPOINTMENT_STATUS.COMPLETED ? 'file-text' : 'activity'}
+                    >
+                      {attentionActionLabel(entry.item.status)}
+                    </Button>
+                  )}
                 </li>
               ),
             )}

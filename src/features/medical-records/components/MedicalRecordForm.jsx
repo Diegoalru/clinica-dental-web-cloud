@@ -8,8 +8,8 @@ function MedicalRecordForm({ id, field, errors, hasErrors, formError, onSubmit, 
       <p className="text-xs text-slate-500">* obligatorio</p>
       {formError && <Alert tone="error">{formError}</Alert>}
       {hasErrors && !formError && (
-        <Alert tone="error" title="Faltan campos obligatorios.">
-          Complete el examen físico, el diagnóstico y el plan de tratamiento para guardar.
+        <Alert tone="error" title="Revise los campos marcados.">
+          El examen físico, el diagnóstico y el plan de tratamiento son obligatorios para guardar.
         </Alert>
       )}
 

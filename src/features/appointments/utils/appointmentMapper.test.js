@@ -40,11 +40,14 @@ test('el detalle agrega el contacto del paciente, la bitácora y las notificacio
     patientIdentification: '9-0003-0003',
     patientPhone: '8000-0003',
     patientEmail: 'valeria@correo.com',
+    patientBirthDate: '1990-05-14',
+    patientEmergencyContact: 'Rosa Solís 8000-1003',
     logs: [{ id: 1, previousStatus: null, newStatus: 'PENDING', changedAt: '2026-11-13T10:00:00-06:00', changedBy: 'Lucía Prado', remarks: 'Cita creada' }],
     notifications: [{ id: 5, type: 'CONFIRMATION', channel: 'EMAIL', status: 'SENT', scheduledFor: '2026-11-13T10:00:00-06:00', sentAt: null }],
   })
   assert.deepEqual(detail.patient, {
     id: 3, fullName: 'Valeria Solís', identification: '9-0003-0003', phone: '8000-0003', email: 'valeria@correo.com',
+    birthDate: '1990-05-14', emergencyContact: 'Rosa Solís 8000-1003',
   })
   assert.equal(detail.logs[0].changedBy, 'Lucía Prado')
   assert.equal(detail.notifications[0].type, 'CONFIRMATION')

@@ -54,7 +54,6 @@ export const appointments = raw.map((item) => {
   }
 })
 
-export const findAppointment = (id) => appointments.find((appointment) => appointment.id === Number(id))
 
 export const appointmentsByDate = (date) => appointments.filter((appointment) => appointment.date === date)
 

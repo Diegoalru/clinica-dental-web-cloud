@@ -17,20 +17,16 @@ const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'se
 
 const DAY_MS = 86_400_000
 
-// IN_PROGRESS existe en el API y en la base, pero todavía no en constants/appointmentStatus.js
-const IN_PROGRESS = 'IN_PROGRESS'
-const LOCAL_STATUS_LABELS = { [IN_PROGRESS]: 'En atención' }
-
 /** Opciones del filtro de estado, en el orden del ciclo de la cita. */
 export const REPORT_STATUS_OPTIONS = Object.freeze(
   [
     APPOINTMENT_STATUS.PENDING,
     APPOINTMENT_STATUS.CONFIRMED,
-    IN_PROGRESS,
+    APPOINTMENT_STATUS.IN_PROGRESS,
     APPOINTMENT_STATUS.COMPLETED,
     APPOINTMENT_STATUS.CANCELLED,
     APPOINTMENT_STATUS.NO_SHOW,
-  ].map((value) => ({ value, label: APPOINTMENT_STATUS_LABELS[value] ?? LOCAL_STATUS_LABELS[value] })),
+  ].map((value) => ({ value, label: APPOINTMENT_STATUS_LABELS[value] })),
 )
 
 const pad = (value) => String(value).padStart(2, '0')
