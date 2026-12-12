@@ -13,7 +13,7 @@ function BlocksTable({ blocks, editable = false, onRemove }) {
   }
 
   return (
-    <Table>
+    <Table compact={!editable}>
       <thead>
         <tr>
           <Th>Desde</Th>

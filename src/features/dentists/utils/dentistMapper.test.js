@@ -11,6 +11,7 @@ import {
   suggestPeriod,
   toBlockBody,
   toDraft,
+  toMySchedule,
   toProfileBody,
   toScheduleItems,
 } from './dentistMapper.js'
@@ -161,4 +162,26 @@ test('describeMissingSetup dice qué falta para poder reservar', () => {
   )
   // Inactivo: no se ofrece de todos modos
   assert.equal(describeMissingSetup({ ...ana, status: 'INACTIVE', schedules: [] }), null)
+})
+
+test('mi horario deja los bloqueos que no han terminado y da un id a cada tramo', () => {
+  const profile = {
+    id: 1,
+    services: [{ id: 2, name: 'Limpieza dental' }],
+    schedules: [
+      { dayOfWeek: 1, startTime: '08:00', endTime: '12:00' },
+      { dayOfWeek: 1, startTime: '13:00', endTime: '17:00' },
+    ],
+    blocks: [
+      { id: 1, startsAt: '2026-11-19T08:00:00-06:00', endsAt: '2026-11-20T09:00:00-06:00' },
+      { id: 2, startsAt: '2026-11-20T08:00:00-06:00', endsAt: '2026-11-20T09:01:00-06:00' },
+      { id: 3, startsAt: '2026-12-21T00:00:00-06:00', endsAt: '2026-12-26T00:00:00-06:00' },
+    ],
+  }
+  // 09:00 en Costa Rica: el primero acaba de terminar y el segundo sigue vigente
+  const schedule = toMySchedule(profile, new Date('2026-11-20T15:00:00Z'))
+
+  assert.deepEqual(schedule.blocks.map((block) => block.id), [2, 3])
+  assert.deepEqual(schedule.schedules.map((period) => period.id), ['1-08:00', '1-13:00'])
+  assert.deepEqual(schedule.services, profile.services)
 })

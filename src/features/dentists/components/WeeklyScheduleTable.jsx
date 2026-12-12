@@ -17,7 +17,7 @@ const TIME_CLASSES = `${INPUT_CLASSES} h-9 w-32! px-2! text-sm`
  */
 function WeeklyScheduleTable({ schedules, editable = false, errors = {}, onAdd, onChange, onRemove }) {
   return (
-    <Table>
+    <Table compact={!editable}>
       <thead>
         <tr>
           <Th>Día</Th>
